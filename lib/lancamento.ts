@@ -210,4 +210,4 @@ function acompanharVisita(vid: string) {
 }
 
 /** Botão "Entrar al grupo alternativo" (20/11/2026): funil próprio no redirecionador com 2 grupos de reserva (#24 e #26), alternando. */
-export const LINK_GRUPO_RESERVA = "https://chat.whatsapp.com/IEHOOq9TdkHBzj7YWo0efP" // 27/11/2026: link direto fixo do grupo reserva
+export const LINK_GRUPO_RESERVA = "https://chat.whatsapp.com/ERmtO2Okn1m2DzROXVLaeW" // 27/11/2026: link direto fixo do grupo reserva
