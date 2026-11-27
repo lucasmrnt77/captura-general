@@ -11,7 +11,25 @@
  *   na Meta e o lead cai no lançamento "teste-paginas" do painel (não suja os reais).
  */
 export const PAINEL_URL = (process.env.NEXT_PUBLIC_PAINEL_URL || "https://painel.traderdelite.net").replace(/\/+$/, "")
-export const LINK_GRUPO_GERAL = process.env.NEXT_PUBLIC_LINK_GRUPO_GERAL || "https://links.traderdelite.net/geral"
+/**
+ * 27/11/2026: links DIRETOS dos grupos, sem redirecionador e sem variável da Vercel (decisão Martín/Lucas:
+ * nada automático que a Meta possa ver como anormal). Botão principal: link A ou B, 50% cada (a mesma
+ * pessoa recebe sempre o mesmo na sessão). Trocar os links aqui quando um grupo encher.
+ */
+export const LINKS_GRUPO_GERAL = ["https://chat.whatsapp.com/BP8AnJLFO28Iwsdhja9VTG", "https://chat.whatsapp.com/CGezjbE9e5DJUeYAJAVvXb"]
+export const LINK_GRUPO_GERAL = LINKS_GRUPO_GERAL[0]
+export function linkGrupoGeral(): string {
+  const chave = "tde_grupo_geral"
+  try {
+    const salvo = sessionStorage.getItem(chave)
+    if (salvo && LINKS_GRUPO_GERAL.includes(salvo)) return salvo
+  } catch {}
+  const link = LINKS_GRUPO_GERAL[Math.random() < 0.5 ? 0 : 1]
+  try {
+    sessionStorage.setItem(chave, link)
+  } catch {}
+  return link
+}
 export const LANCAMENTO_TESTE = "teste-paginas"
 
 export type OpcaoPeso = { path: string; peso: number }
@@ -192,4 +210,4 @@ function acompanharVisita(vid: string) {
 }
 
 /** Botão "Entrar al grupo alternativo" (20/11/2026): funil próprio no redirecionador com 2 grupos de reserva (#24 e #26), alternando. */
-export const LINK_GRUPO_RESERVA = process.env.NEXT_PUBLIC_LINK_GRUPO_RESERVA || "https://links.traderdelite.net/geral-reserva"
+export const LINK_GRUPO_RESERVA = "https://chat.whatsapp.com/IEHOOq9TdkHBzj7YWo0efP" // 27/11/2026: link direto fixo do grupo reserva
