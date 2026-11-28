@@ -16,7 +16,7 @@ export const PAINEL_URL = (process.env.NEXT_PUBLIC_PAINEL_URL || "https://painel
  * nada automático que a Meta possa ver como anormal). Botão principal: link A ou B, 50% cada (a mesma
  * pessoa recebe sempre o mesmo na sessão). Trocar os links aqui quando um grupo encher.
  */
-export const LINKS_GRUPO_GERAL = ["https://chat.whatsapp.com/BP8AnJLFO28Iwsdhja9VTG", "https://chat.whatsapp.com/CGezjbE9e5DJUeYAJAVvXb"]
+export const LINKS_GRUPO_GERAL = ["https://chat.whatsapp.com/Fjl9T4qXSTmGeUlEBXe5Aq", "https://chat.whatsapp.com/IEHOOq9TdkHBzj7YWo0efP"] // 28/11/2026 12h
 export const LINK_GRUPO_GERAL = LINKS_GRUPO_GERAL[0]
 export function linkGrupoGeral(): string {
   const chave = "tde_grupo_geral"
