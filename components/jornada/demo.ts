@@ -56,7 +56,15 @@ export function criarDemo(): Api {
       }
     })
     const pontos = Object.values(feito).filter((f) => f.ponto).length
-    return { ok: true, agora: new Date(t).toISOString(), inscrito: perfil, nome, telefone, precisa_perfil: !perfil, pontos, total: 12, aulas, premio: null, social: { jogadores: 1240, completos: { "1": 860 } } }
+    return { ok: true, agora: new Date(t).toISOString(), inscrito: perfil, nome, telefone, precisa_perfil: !perfil, pontos, total: 12, aulas, premio: null, social: {
+        jogadores: 1240,
+        completos: { "1": 860 },
+        distribuicao: { "0": 310, "1": 260, "2": 240, "3": 230, "4": 90, "5": 60, "6": 50 },
+        eventos: [
+          ["Lucía", "AR", 1, 3, 1], ["Martín", "UY", 1, 2, 2], ["Sofía", "AR", 1, 1, 4], ["Diego", "UY", 1, 3, 7],
+          ["Valentina", "AR", 1, 2, 9], ["Joaquín", "CL", 1, 1, 12], ["Camila", "UY", 1, 2, 15],
+        ].map(([nome, pais, aula, etapa, min]) => ({ nome: String(nome), pais: String(pais), aula: Number(aula), etapa: Number(etapa), em: new Date(agora - Number(min) * 60_000).toISOString() })),
+      } }
   }
 
   const espera = () => new Promise((r) => setTimeout(r, 250))

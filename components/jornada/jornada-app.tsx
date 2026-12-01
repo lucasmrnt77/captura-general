@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Pixel, type Sprite, type Tom } from "./pixel"
 import { telefoneComPais, telefoneValido } from "@/lib/telefone-pais"
 import { criarDemo, type Api } from "./demo"
-import type { Aula, Estado, StatusEtapa } from "./tipos"
+import type { Aula, Estado, Evento, StatusEtapa } from "./tipos"
 
 /* ───────────────────────── países (mesmos da página de captura) ───────────────────────── */
 const PAISES = [
@@ -65,7 +65,7 @@ const SOM = {
 
 /* ───────────────────────── helpers ───────────────────────── */
 const ROTULOS_ETAPA: { sprite: Sprite; nome: string }[] = [
-  { sprite: "chave", nome: "LLAVE" },
+  { sprite: "chave", nome: "PALABRA CLAVE" },
   { sprite: "bloco", nome: "DESAFIO" },
   { sprite: "sino", nome: "AVISO" },
 ]
@@ -81,7 +81,6 @@ const relogio = (ms: number) => {
   return d > 0 ? `${d}D ${hms}` : h > 0 ? hms : `${dois(Math.floor(s / 60))}:${dois(s % 60)}`
 }
 const MIN_SOCIAL = 30 // abaixo disso o contador não aparece (número baixo não convence)
-const fmt = (n: number) => n.toLocaleString("es-AR")
 const PREMIO_PADRAO = "La cuenta con 25.000 USD"
 const LINK_JORNADA = "https://eventogeneral.metodoconsistente.com/jornada"
 
@@ -181,7 +180,15 @@ export function JornadaApp() {
           setTela("login")
         }}
       />
-      {fila[0] && <Celebrar c={fila[0]} fechar={() => setFila((f) => f.slice(1))} />}
+      {fila[0] && (
+        <Celebrar
+          c={fila[0]}
+          fechar={() => {
+            if (fila[0]?.tipo === "punto") voarMoeda(mudoRef.current)
+            setFila((f) => f.slice(1))
+          }}
+        />
+      )}
     </Fundo>
   )
 }
@@ -405,6 +412,10 @@ function Painel({
   const abertaAtual = aulas.find((a) => a.estado === "aberta" && !faseFeita(a))?.aula ?? null
   const [aberta, setAberta] = useState<number | null>(abertaAtual)
   useEffect(() => setAberta((v) => v ?? abertaAtual), [abertaAtual])
+  const irPara = (n: number) => {
+    setAberta(n)
+    setTimeout(() => document.getElementById(`clase-${n}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 50)
+  }
 
   const social = estado.social ?? null
   const premio = estado.premio || PREMIO_PADRAO
@@ -418,10 +429,10 @@ function Painel({
       <header className="sticky top-0 z-30 border-b-4 border-black bg-[#151515]/95 px-4 pb-3 pt-[calc(env(safe-area-inset-top,0px)+12px)] backdrop-blur">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Pixel nome="moeda" tamanho={26} className="jr-girar" />
+            <span id="jr-hud-moeda" className="inline-flex"><Pixel nome="moeda" tamanho={26} className="jr-girar" /></span>
             <div>
               <p className="font-pixel text-[8px] tracking-widest text-zinc-400">CHANCES ACUMULADAS</p>
-              <p className="font-pixel text-lg text-[#00D084] tabular-nums">
+              <p id="jr-hud-pontos" data-pontos={pontos} className="font-pixel origin-left text-lg text-[#00D084] tabular-nums">
                 {dois(pontos)}
                 <span className="text-zinc-500">/{total}</span>
               </p>
@@ -436,15 +447,15 @@ function Painel({
               {mudo ? "SONIDO OFF" : "SONIDO ON"}
             </button>
             {(estado.nome || estado.telefone) && (
-              <p className="mt-1.5 max-w-[180px] truncate text-right text-[11px] leading-4 text-zinc-300">
+              <p className="mt-2 max-w-[200px] truncate text-right text-[13px] font-semibold leading-5 text-white">
                 {estado.nome}
                 {estado.nome && estado.telefone ? " · " : ""}
                 {estado.telefone ? `+${estado.telefone}` : ""}
               </p>
             )}
-            <p className="text-right text-[10px] leading-4 text-zinc-500">
+            <p className="mt-0.5 text-right text-xs leading-5 text-zinc-300">
               ¿Son tus datos?{" "}
-              <button onClick={aoSair} className="underline underline-offset-2 hover:text-zinc-300">
+              <button onClick={aoSair} className="font-semibold text-[#00D084] underline underline-offset-2 hover:text-white">
                 ¿No es tu número? Cambiar
               </button>
             </p>
@@ -452,19 +463,18 @@ function Painel({
         </div>
         <div className="mt-3 grid grid-cols-12 gap-[3px]" aria-label={`${pontos} de ${total} chances`}>
           {Array.from({ length: total }).map((_, i) => (
-            <div key={i} className={`h-3 border-2 border-black ${i < pontos ? "bg-[#00D084] shadow-[inset_0_-3px_0_#007A4D]" : "bg-[#2a2a2a]"}`} />
+            <div key={i} data-seg={i} className={`h-3 border-2 border-black ${i < pontos ? "bg-[#00D084] shadow-[inset_0_-3px_0_#007A4D]" : "bg-[#2a2a2a]"}`} />
           ))}
         </div>
+        <ProximaClase aulas={aulas} offset={offset} />
       </header>
 
       <div className="px-4 pt-6">
         {estado.nome && <p className="text-center text-xl font-bold text-white">¡Hola, {estado.nome.split(" ")[0]}! 👋</p>}
         <p className={`text-center text-sm text-zinc-400 ${estado.nome ? "mt-1" : ""}`}>3 chances por clase · completá los pasos de cada clase</p>
-        {social && social.jogadores >= MIN_SOCIAL && (
-          <p className="mx-auto mt-3 w-fit border-2 border-black bg-[#2a1d0a] px-3 py-1.5 text-center text-sm text-[#FFC83D]">
-            🔥 <b className="tabular-nums">{fmt(social.jogadores)}</b> jugadores en la jornada
-          </p>
-        )}
+        <Letreiro eventos={social?.eventos} offset={offset} />
+        <Posicao estado={estado} irPara={irPara} />
+        <AvisoPerda aulas={aulas} offset={offset} irPara={irPara} />
         <a href="#tesoro" className="mx-auto mt-3 flex w-fit items-center gap-2 border-2 border-dashed border-[#FFC83D]/60 px-3 py-2 text-sm text-zinc-200 hover:border-[#FFC83D]">
           <Pixel nome="bau" tamanho={22} />
           <span>
@@ -512,6 +522,194 @@ function Painel({
   )
 }
 
+/* ═════════════════════════════════════════ ENGAJAMENTO ═════════════════════════════════════════ */
+function useAgora(offset: number, passo = 1000) {
+  const [agora, setAgora] = useState(() => Date.now() + offset)
+  useEffect(() => {
+    setAgora(Date.now() + offset)
+    const t = setInterval(() => setAgora(Date.now() + offset), passo)
+    return () => clearInterval(t)
+  }, [offset, passo])
+  return agora
+}
+
+/* Faixa fixa no HUD: aula ao vivo agora ou contagem para a próxima. */
+function ProximaClase({ aulas, offset }: { aulas: Aula[]; offset: number }) {
+  const agora = useAgora(offset)
+  const ms = (s: string | null | undefined) => (s ? new Date(s).getTime() : NaN)
+  const vivo = aulas.find((a) => a.pergunta && agora >= ms(a.libera_em) && agora < ms(a.pergunta_fecha_em))
+  if (vivo)
+    return (
+      <p className="font-pixel mt-2.5 text-center text-[8px] text-[#FF5A5A]">
+        <span className="jr-piscar">●</span> CLASE {vivo.aula} EN VIVO · RESPONDE EL DESAFIO
+      </p>
+    )
+  const prox = aulas.find((a) => ms(a.libera_em) > agora)
+  if (!prox) return null
+  return (
+    <p className="font-pixel mt-2.5 text-center text-[8px] text-zinc-400">
+      PROXIMA CLASE EN <span className="text-[#FFC83D] tabular-nums">{relogio(ms(prox.libera_em) - agora)}</span>
+    </p>
+  )
+}
+
+/* % de jogadores com menos chances do que "alvo" (eu mesmo não conto). */
+function percentil(dist: Record<string, number>, alvo: number, meu: number) {
+  let total = 0
+  let menos = 0
+  for (const [k, n] of Object.entries(dist)) {
+    total += n
+    if (Number(k) < alvo) menos += n
+  }
+  if (meu < alvo) menos -= 1
+  const outros = total - 1
+  if (outros < 1) return null
+  return Math.min(99, Math.max(0, Math.floor((menos / outros) * 100)))
+}
+
+/* Posição no sorteio: compara com os outros sem mostrar quantos participam. */
+function Posicao({ estado, irPara }: { estado: Estado; irPara: (n: number) => void }) {
+  const s = estado.social
+  if (!s?.distribuicao || s.jogadores < MIN_SOCIAL) return null
+  const p = estado.pontos ?? 0
+  const atual = percentil(s.distribuicao, p, p)
+  const aula = (estado.aulas ?? []).find((a) => a.estado === "aberta" && a.etapas.some((e) => e.status === "pendente"))
+  const faltam = aula ? aula.etapas.filter((e) => e.status === "pendente").length : 0
+  const futuro = aula ? percentil(s.distribuicao, p + faltam, p) : null
+  const top = atual === null ? null : atual >= 90 ? 10 : atual >= 75 ? 25 : atual >= 50 ? 50 : null
+  return (
+    <div className="mx-auto mt-4 max-w-sm border-4 border-black bg-[#1f1a0b] px-4 py-3 text-center shadow-[4px_4px_0_#000]">
+      {p > 0 && atual ? (
+        <p className="text-[15px] leading-6 text-zinc-100">
+          🏆 Tenés más chances que el <b className="text-lg text-[#FFC83D] tabular-nums">{atual}%</b> de los jugadores
+          {top && <span className="font-pixel ml-2 inline-block bg-[#FFC83D] px-1.5 py-1 align-middle text-[8px] text-black">TOP {top}%</span>}
+        </p>
+      ) : (
+        <p className="text-[15px] leading-6 text-zinc-100">🎯 {p > 0 ? "Seguí sumando chances para subir en el ranking" : "Sumá tu primera chance y empezá a subir en el ranking"}</p>
+      )}
+      {aula && futuro !== null && futuro > (atual ?? 0) && (
+        <button onClick={() => irPara(aula.aula)} className="mt-1.5 text-sm font-semibold text-[#00D084] underline underline-offset-2">
+          Completá la clase {aula.aula} y superás al {futuro}% ▸
+        </button>
+      )}
+    </div>
+  )
+}
+
+/* Aviso de perda: o prazo mais próximo de uma etapa ainda pendente. */
+const NOME_ETAPA = ["la palabra clave", "el desafío", "el aviso"]
+function AvisoPerda({ aulas, offset, irPara }: { aulas: Aula[]; offset: number; irPara: (n: number) => void }) {
+  const agora = useAgora(offset)
+  const prazos: { aula: number; etapa: number; ate: number }[] = []
+  for (const a of aulas) {
+    if (a.estado !== "aberta") continue
+    for (const e of a.etapas) {
+      if (e.status !== "pendente") continue
+      if (e.etapa === 2 && !a.pergunta) continue
+      if (e.etapa === 3 && !a.link_etapa3) continue
+      let ate = a.fecha_em ? new Date(a.fecha_em).getTime() : Infinity
+      if (e.etapa === 2 && a.pergunta_fecha_em) ate = Math.min(ate, new Date(a.pergunta_fecha_em).getTime())
+      if (e.etapa === 3 && a.aviso_fecha_em) ate = Math.min(ate, new Date(a.aviso_fecha_em).getTime())
+      if (ate > agora && ate !== Infinity) prazos.push({ aula: a.aula, etapa: e.etapa, ate })
+    }
+  }
+  if (!prazos.length) return null
+  const min = Math.min(...prazos.map((x) => x.ate))
+  const juntos = prazos.filter((x) => x.ate - min < 60_000 && x.aula === prazos.find((y) => y.ate === min)!.aula)
+  const alvo = juntos[0]
+  const oque = juntos.length > 1 ? `${juntos.length} pasos` : alvo.aula === 4 && alvo.etapa === 3 ? "el tesoro" : NOME_ETAPA[alvo.etapa - 1]
+  return (
+    <button
+      onClick={() => irPara(alvo.aula)}
+      className="mx-auto mt-3 block w-full max-w-sm border-2 border-[#FF5A5A] bg-[#2a1010] px-4 py-2.5 text-left shadow-[4px_4px_0_#000]"
+    >
+      <span className="flex items-center justify-between gap-3">
+        <span className="text-sm leading-5 text-zinc-100">
+          ⚠️ Se cierra {oque} de la clase {alvo.aula}
+          <span className="block text-xs text-[#FF8A8A]">
+            Si no lo completás, perdés {juntos.length} chance{juntos.length > 1 ? "s" : ""}
+          </span>
+        </span>
+        <span className="font-pixel shrink-0 text-xs text-[#FF5A5A] tabular-nums">{relogio(min - agora)}</span>
+      </span>
+    </button>
+  )
+}
+
+/* Letreiro com pontos reais (primeiro nome + país), das últimas 24 h. */
+const ACAO_ETAPA = ["encontró la palabra clave", "acertó el desafío", "activó el aviso"]
+function Letreiro({ eventos, offset }: { eventos?: Evento[]; offset: number }) {
+  const agora = useAgora(offset, 30_000)
+  const itens = (eventos ?? []).filter((e) => agora - new Date(e.em).getTime() < 24 * 3600_000).slice(0, 15)
+  if (itens.length < 3) return null
+  const ha = (em: string) => {
+    const m = Math.floor((agora - new Date(em).getTime()) / 60_000)
+    return m < 1 ? "recién" : m < 60 ? `hace ${m} min` : `hace ${Math.floor(m / 60)} h`
+  }
+  const lista = (dup: boolean) =>
+    itens.map((e, i) => (
+      <span key={`${dup ? "d" : "o"}${i}`} aria-hidden={dup || undefined} className="mx-4 inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] text-zinc-300">
+        <Pixel nome="moeda" tamanho={14} />
+        {PAISES.find((p) => p.code === e.pais)?.flag ?? ""} <b className="text-white">{e.nome}</b>
+        {e.aula === 4 && e.etapa === 3 ? " abrió el tesoro" : ` ${ACAO_ETAPA[e.etapa - 1]} de la clase ${e.aula}`}
+        <span className="text-[#00D084]">+1</span>
+        <span className="text-zinc-500">· {ha(e.em)}</span>
+      </span>
+    ))
+  return (
+    <div className="jr-letreiro -mx-4 mt-4 overflow-hidden border-y-2 border-black bg-black/50 py-2" aria-label="Actividad reciente">
+      <div className="jr-faixa" style={{ animationDuration: `${itens.length * 5}s` }}>
+        {lista(false)}
+        {lista(true)}
+      </div>
+    </div>
+  )
+}
+
+/* Moeda voando do centro até o placar do HUD (depois do "+1 CHANCE"). */
+function voarMoeda(mudo: boolean) {
+  try {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    const alvo = document.getElementById("jr-hud-moeda")
+    const svg = alvo?.querySelector("svg")
+    if (!alvo || !svg) return
+    const r = alvo.getBoundingClientRect()
+    const w = r.width
+    const x0 = window.innerWidth / 2 - w / 2
+    const y0 = window.innerHeight / 2 - w / 2
+    const x1 = r.left
+    const y1 = r.top
+    for (let i = 0; i < 3; i++) {
+      const el = document.createElement("div")
+      el.style.cssText = `position:fixed;left:0;top:0;width:${w}px;height:${r.height}px;z-index:60;pointer-events:none`
+      el.appendChild(svg.cloneNode(true))
+      document.body.appendChild(el)
+      const desvio = (i - 1) * 50
+      const anim = el.animate(
+        [
+          { transform: `translate(${x0}px,${y0}px) scale(2.4)` },
+          { transform: `translate(${(x0 + x1) / 2 + desvio}px,${(y0 + y1) / 2}px) scale(1.7)`, offset: 0.5 },
+          { transform: `translate(${x1}px,${y1}px) scale(1)` },
+        ],
+        { duration: 700, delay: i * 120, easing: "cubic-bezier(.45,0,.6,1)", fill: "both" },
+      )
+      anim.onfinish = () => {
+        el.remove()
+        if (i !== 2) return
+        if (!mudo) SOM.toque()
+        document.getElementById("jr-hud-pontos")?.animate([{ transform: "scale(1)" }, { transform: "scale(1.4)" }, { transform: "scale(1)" }], { duration: 380 })
+        const n = Number(document.getElementById("jr-hud-pontos")?.dataset.pontos ?? 0)
+        document.querySelector(`[data-seg="${n - 1}"]`)?.animate(
+          [{ filter: "brightness(1)" }, { filter: "brightness(2.2)" }, { filter: "brightness(1)" }],
+          { duration: 600 },
+        )
+      }
+    }
+  } catch {
+    /* sem animação: segue normal */
+  }
+}
+
 /* ═════════════════════════════════════════ FASE (uma aula) ═════════════════════════════════════════ */
 function Fase({
   aula,
@@ -538,7 +736,7 @@ function Fase({
   const corSelo = bloqueada ? "bg-[#2a2a2a] text-zinc-400" : feita ? "bg-[#00D084] text-black" : aula.estado === "fechada" ? "bg-[#3a3a3a] text-zinc-300" : "bg-[#FFC83D] text-black jr-piscar-suave"
 
   return (
-    <section className="relative z-10 mt-7">
+    <section id={`clase-${aula.aula}`} className="relative z-10 mt-7 scroll-mt-44">
       <div className={`border-4 border-black ${bloqueada ? "bg-[#1a1a1a]" : "bg-[#202020]"} shadow-[6px_6px_0_#000]`}>
         <button onClick={alternar} disabled={bloqueada} className="flex w-full items-center gap-3 p-4 text-left" aria-expanded={expandida}>
           <div className={`flex h-12 w-12 shrink-0 items-center justify-center border-4 border-black ${bloqueada ? "bg-[#2a2a2a]" : feita ? "bg-[#00D084]" : "bg-[#FFC83D]"}`}>
@@ -560,7 +758,7 @@ function Fase({
                 <div className={`border-2 p-1.5 ${etapaFaltando === i + 1 ? "jr-pulsar " : ""}${st === "ganho" ? "border-[#FFC83D] bg-[#2b2210]" : st === "perdido" ? "border-[#FF5A5A] bg-[#2a1414]" : "border-[#333] bg-[#181818]"}`}>
                   <Pixel nome={sprite} tom={bloqueada ? "cinza" : tomDo(st)} tamanho={30} />
                 </div>
-                <span className={`font-pixel text-[7px] ${st === "ganho" ? "text-[#FFC83D]" : st === "perdido" ? "text-[#FF5A5A]" : "text-zinc-500"}`}>
+                <span className={`font-pixel text-center text-[7px] leading-[10px] ${st === "ganho" ? "text-[#FFC83D]" : st === "perdido" ? "text-[#FF5A5A]" : "text-zinc-500"}`}>
                   {aula.aula === 4 && i === 2 ? "TESORO" : r.nome}
                 </span>
               </div>
@@ -571,6 +769,12 @@ function Fase({
             <p className="font-pixel mt-1 text-[7px] text-zinc-500">CHANCES</p>
           </div>
         </div>
+
+        {pts === 2 && (feita || aula.estado === "fechada") && (
+          <p className="border-t-4 border-black bg-[#2a1d0a] px-4 py-2.5 text-center text-sm text-[#FFC83D]">
+            ¡Casi! Te faltó <b>1 chance</b> para el máximo de esta clase{aula.aula < 4 ? ` — en la clase ${aula.aula + 1} vas por las 3` : ""}.
+          </p>
+        )}
 
         {faltaUma && (
           <button onClick={() => !expandida && alternar()} className="jr-pulsar-fundo flex w-full items-center justify-center gap-2 border-t-4 border-black px-4 py-3 text-center">
@@ -614,6 +818,7 @@ function Contagem({ aula, offset }: { aula: Aula; offset: number }) {
   const seg = s % 60
   return (
     <div className="border-t-4 border-black bg-[#141414] px-4 py-3 text-center">
+      <p className="mb-2.5 text-sm text-zinc-200">🔒 <b className="text-[#FFC83D]">3 chances</b> te esperan en la clase {aula.aula}</p>
       <p className="font-pixel text-[8px] text-zinc-500">SE DESBLOQUEA EN</p>
       <p className="font-pixel mt-2 text-base text-[#FFC83D] tabular-nums">
         {d > 0 && <>{d}D </>}
@@ -889,7 +1094,7 @@ function mudoGlobal() {
 /* ═════════════════════════════════════════ CELEBRAÇÕES ═════════════════════════════════════════ */
 function Celebrar({ c, fechar }: { c: Celebracao; fechar: () => void }) {
   useEffect(() => {
-    const t = setTimeout(fechar, c.tipo === "punto" ? 1500 : 4200)
+    const t = setTimeout(fechar, c.tipo === "punto" ? 1200 : 4200)
     return () => clearTimeout(t)
   }, [c, fechar])
   const confete = useMemo(
@@ -926,6 +1131,8 @@ function Celebrar({ c, fechar }: { c: Celebracao; fechar: () => void }) {
               <span className="text-[#00D084]">CLASE {c.aula}!</span>
             </p>
             <p className="mt-3 text-zinc-300">Sumaste {c.pontos} de 3 chances en esta clase.</p>
+            {c.pontos === 3 && <p className="mt-1 text-sm font-semibold text-[#00D084]">¡Máximo de la clase!</p>}
+            {c.pontos === 2 && <p className="mt-1 text-sm font-semibold text-[#FFC83D]">¡Casi perfecto! Te faltó 1 para el máximo.</p>}
             <p className="font-pixel mt-4 text-[8px] text-zinc-500">PROXIMA: CLASE {c.aula + 1}</p>
           </div>
           <div className="jr-xadrez h-6 border-t-4 border-black" />
@@ -941,6 +1148,7 @@ function Celebrar({ c, fechar }: { c: Celebracao; fechar: () => void }) {
             <span className="text-zinc-500">/{c.total}</span>
           </p>
           <p className="font-pixel mt-1 text-[8px] text-zinc-400">CHANCES ACUMULADAS</p>
+          {c.total - c.pontos === 1 && <p className="mt-3 text-sm font-semibold text-[#FFC83D]">¡Quedaste a 1 chance del máximo!</p>}
           <p className="mt-4 text-sm font-semibold text-[#00D084]">{c.pontos >= c.total ? "¡Máximo de chances para el sorteo de la cuenta con 25.000 USD!" : "Ya estás participando del sorteo de la cuenta con 25.000 USD."}</p>
         </div>
       )}
@@ -1013,6 +1221,9 @@ const CSS = `
 .jr-pulsar{animation:jr-pulsar 1.2s ease-in-out infinite}
 @keyframes jr-pulsar-fundo{0%,100%{background:#2a1d0a}50%{background:#3d2a0c}}
 .jr-pulsar-fundo{animation:jr-pulsar-fundo 1.6s ease-in-out infinite}
+.jr-faixa{display:flex;width:max-content;animation:jr-rolar linear infinite}
+.jr-letreiro:hover .jr-faixa{animation-play-state:paused}
+@keyframes jr-rolar{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 .jr-destaque{outline:3px solid #FFC83D;outline-offset:3px;animation:jr-pulsar 1.2s ease-in-out infinite}
-@media (prefers-reduced-motion:reduce){.jr-pulsar,.jr-pulsar-fundo,.jr-destaque{animation:none}.jr-flutuar,.jr-girar,.jr-girar-rapido,.jr-piscar,.jr-piscar-suave,.jr-brilho,.jr-confete{animation:none}.jr-confete{display:none}}
+@media (prefers-reduced-motion:reduce){.jr-pulsar,.jr-pulsar-fundo,.jr-destaque,.jr-faixa{animation:none}.jr-flutuar,.jr-girar,.jr-girar-rapido,.jr-piscar,.jr-piscar-suave,.jr-brilho,.jr-confete{animation:none}.jr-confete{display:none}}
 `

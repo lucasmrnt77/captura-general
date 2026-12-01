@@ -17,6 +17,8 @@ export type Aula = {
   etapas: Etapa[]
 }
 
+export type Evento = { nome: string; pais: string | null; aula: number; etapa: number; em: string }
+
 export type Estado = {
   ok: boolean
   erro?: string
@@ -29,6 +31,11 @@ export type Estado = {
   total?: number
   aulas?: Aula[]
   premio?: string | null
-  social?: { jogadores: number; completos: Record<string, number> } | null
+  social?: {
+    jogadores: number
+    completos: Record<string, number>
+    distribuicao?: Record<string, number> // {"<chances>": jogadores}
+    eventos?: Evento[]
+  } | null
   acao?: { aula: number; etapa: number; ponto: boolean; novo: boolean }
 }
