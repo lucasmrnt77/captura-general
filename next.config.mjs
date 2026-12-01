@@ -10,6 +10,12 @@ const nextConfig = {
         protocol: 'https',
         hostname: 'hebbkx1anhila5yf.public.blob.vercel-storage.com',
       },
+      // Imagens da página /formacion (ficam no WordPress do traderdelite.net)
+      {
+        protocol: 'https',
+        hostname: 'traderdelite.net',
+        pathname: '/wp-content/uploads/**',
+      },
     ],
   },
   // Geo sem código no servidor: as capturas são páginas fixas (cache). Quem não é de AR/UY/CL
