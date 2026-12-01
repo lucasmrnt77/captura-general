@@ -52,7 +52,8 @@ export async function GET(req: Request) {
   if (!tel) return responder({ ok: false, erro: "sem_login" })
   const r = await painel({ acao: "estado", telefono: tel })
   if (r.erro === "nao_entrou" || r.erro === "telefone_invalido") return responder({ ok: false, erro: "sem_login" }, null, true)
-  return responder(r)
+  // Renova o cookie a cada visita (mais 60 dias a partir de agora)
+  return responder(r, r.ok ? tel : null)
 }
 
 /** POST { acao: "entrar", telefono } | { acao: "perfil", edad, genero } | { acao: "etapa", aula, etapa, valor } | { acao: "salir" } */

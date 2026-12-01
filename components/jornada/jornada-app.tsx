@@ -86,6 +86,27 @@ const LINK_JORNADA = "https://eventogeneral.metodoconsistente.com/jornada"
 
 type Celebracao = { tipo: "punto" } | { tipo: "fase"; aula: number; pontos: number } | { tipo: "final"; pontos: number; total: number }
 
+/* Cópia do login no aparelho (além do cookie): se o cookie some, a página entra sozinha de novo. */
+const CHAVE_LOGIN = "jornada_login"
+function salvarLogin(tel: string, nome?: string | null) {
+  try {
+    localStorage.setItem(CHAVE_LOGIN, JSON.stringify({ tel, nome: nome ?? null }))
+  } catch {}
+}
+function lerLogin(): { tel: string; nome: string | null } | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(CHAVE_LOGIN) ?? "null")
+    return v && /^\d{10,15}$/.test(String(v.tel)) ? { tel: String(v.tel), nome: v.nome ? String(v.nome) : null } : null
+  } catch {
+    return null
+  }
+}
+function esquecerLogin() {
+  try {
+    localStorage.removeItem(CHAVE_LOGIN)
+  } catch {}
+}
+
 /* ═════════════════════════════════════════ APP ═════════════════════════════════════════ */
 export function JornadaApp() {
   const [api, setApi] = useState<Api | null>(null)
@@ -99,6 +120,7 @@ export function JornadaApp() {
 
   const aplicar = useCallback((e: Estado) => {
     if (e.agora) setOffset(new Date(e.agora).getTime() - Date.now())
+    if (e.telefone) salvarLogin(e.telefone, e.nome)
     setEstado(e)
     setTela(e.precisa_perfil ? "perfil" : "painel")
   }, [])
@@ -112,7 +134,16 @@ export function JornadaApp() {
       setMudo(localStorage.getItem("jornada_mudo") === "1")
     } catch {}
     a.estado()
-      .then((e) => (e.ok ? aplicar(e) : setTela(e.erro === "sem_login" ? "login" : "erro")))
+      .then(async (e) => {
+        if (e.ok) return aplicar(e)
+        // Cookie perdido (aba anônima, navegador de app, bloqueio): entra de novo com o número guardado no aparelho
+        const salvo = demo ? null : lerLogin()
+        if (e.erro === "sem_login" && salvo) {
+          const r = await a.acao({ acao: "entrar", telefono: salvo.tel, nombre: salvo.nome ?? "" }).catch(() => null)
+          if (r?.ok) return aplicar(r)
+        }
+        setTela(e.erro === "sem_login" ? "login" : "erro")
+      })
       .catch(() => setTela("erro"))
   }, [aplicar])
 
@@ -175,6 +206,7 @@ export function JornadaApp() {
           aplicar(novo)
         }}
         aoSair={async () => {
+          esquecerLogin()
           await api.acao({ acao: "salir" })
           setEstado(null)
           setTela("login")
