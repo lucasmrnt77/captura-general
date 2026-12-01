@@ -1,0 +1,92 @@
+import type { Aula, Estado, StatusEtapa } from "./tipos"
+
+/** Interface comum: API real (/api/jornada) ou demonstração (?demo=1, tudo no navegador). */
+export type Api = {
+  estado: () => Promise<Estado>
+  acao: (corpo: Record<string, unknown>) => Promise<Estado>
+}
+
+/**
+ * Demonstração: mesmo comportamento do banco, sem gravar nada.
+ * Palavra-chave da aula 1: "teste". Número terminado em 0 = não inscrito (pede idade e gênero).
+ */
+export function criarDemo(): Api {
+  const h = 3600_000
+  const agora = Date.now()
+  const conteudo = [
+    { titulo: "Clase 1", libera: agora - 2 * h, fecha: agora + 6 * 24 * h, palavra: "teste", pergunta: "¿Qué hace un trader?", opcoes: ["Compra y vende activos en el mercado financiero", "Repara computadoras", "Diseña páginas web"], correta: 0, link: "https://youtube.com", rotulo: "ACTIVAR NOTIFICACION DE LA CLASE 2" },
+    { titulo: "Clase 2", libera: agora + 26 * h + 754_000, fecha: agora + 50 * h, palavra: "", pergunta: null, opcoes: [], correta: 0, link: null, rotulo: "ACTIVAR NOTIFICACION DE LA CLASE 3" },
+    { titulo: "Clase 3", libera: agora + 50 * h, fecha: agora + 74 * h, palavra: "", pergunta: null, opcoes: [], correta: 0, link: null, rotulo: "ACTIVAR NOTIFICACION DE LA CLASE 4" },
+    { titulo: "Clase 4", libera: agora + 74 * h, fecha: agora + 140 * h, palavra: "", pergunta: null, opcoes: [], correta: 0, link: null, rotulo: "ABRIR EL TESORO" },
+  ]
+  const feito: Record<string, { ponto: boolean; resposta: string }> = {}
+  let logado = false
+  let perfil = true
+
+  const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]/g, "")
+
+  const montar = (): Estado => {
+    const t = Date.now()
+    const aulas: Aula[] = conteudo.map((c, i) => {
+      const liberada = t >= c.libera
+      const fechada = t >= c.fecha
+      return {
+        aula: i + 1,
+        titulo: c.titulo,
+        libera_em: new Date(c.libera).toISOString(),
+        fecha_em: new Date(c.fecha).toISOString(),
+        estado: !liberada ? "bloqueada" : fechada ? "fechada" : "aberta",
+        pergunta: liberada ? c.pergunta : null,
+        opcoes: liberada ? c.opcoes : [],
+        link_etapa3: liberada ? c.link : null,
+        rotulo_etapa3: c.rotulo,
+        etapas: [1, 2, 3].map((e) => {
+          const f = feito[`${i + 1}-${e}`]
+          const status: StatusEtapa = f ? (f.ponto ? "ganho" : "perdido") : fechada ? "perdido" : "pendente"
+          return { etapa: e, status, resposta: e === 2 && f ? f.resposta : null }
+        }),
+      }
+    })
+    const pontos = Object.values(feito).filter((f) => f.ponto).length
+    return { ok: true, agora: new Date(t).toISOString(), inscrito: perfil, precisa_perfil: !perfil, pontos, total: 12, aulas }
+  }
+
+  const espera = () => new Promise((r) => setTimeout(r, 250))
+
+  return {
+    async estado() {
+      await espera()
+      return logado ? montar() : { ok: false, erro: "sem_login" }
+    },
+    async acao(b) {
+      await espera()
+      if (b.acao === "salir") {
+        logado = false
+        return { ok: true }
+      }
+      if (b.acao === "entrar") {
+        logado = true
+        perfil = !String(b.telefono ?? "").endsWith("0")
+        return montar()
+      }
+      if (b.acao === "perfil") {
+        perfil = true
+        return montar()
+      }
+      if (b.acao === "etapa") {
+        const aula = Number(b.aula)
+        const etapa = Number(b.etapa)
+        const c = conteudo[aula - 1]
+        if (!c || Date.now() < c.libera) return { ok: false, erro: "bloqueada" }
+        const chave = `${aula}-${etapa}`
+        let ponto = true
+        if (etapa === 1 && norm(String(b.valor ?? "")) !== norm(c.palavra)) return { ok: false, erro: "tente_de_novo" }
+        if (etapa === 2) ponto = Number(b.valor) === c.correta
+        const novo = !feito[chave]
+        if (novo) feito[chave] = { ponto, resposta: String(b.valor ?? "") }
+        return { ...montar(), acao: { aula, etapa, ponto: ponto && novo, novo } }
+      }
+      return { ok: false, erro: "acao_invalida" }
+    },
+  }
+}

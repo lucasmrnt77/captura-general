@@ -1,0 +1,28 @@
+export type StatusEtapa = "ganho" | "perdido" | "pendente"
+
+export type Etapa = { etapa: number; status: StatusEtapa; resposta: string | null }
+
+export type Aula = {
+  aula: number
+  titulo: string
+  libera_em: string
+  fecha_em: string | null
+  estado: "bloqueada" | "aberta" | "fechada"
+  pergunta: string | null
+  opcoes: string[]
+  link_etapa3: string | null
+  rotulo_etapa3: string | null
+  etapas: Etapa[]
+}
+
+export type Estado = {
+  ok: boolean
+  erro?: string
+  agora?: string
+  inscrito?: boolean
+  precisa_perfil?: boolean
+  pontos?: number
+  total?: number
+  aulas?: Aula[]
+  acao?: { aula: number; etapa: number; ponto: boolean; novo: boolean }
+}

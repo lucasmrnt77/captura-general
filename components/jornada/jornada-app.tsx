@@ -1,0 +1,839 @@
+"use client"
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { Pixel, type Sprite, type Tom } from "./pixel"
+import { telefoneComPais, telefoneValido } from "@/lib/telefone-pais"
+import { criarDemo, type Api } from "./demo"
+import type { Aula, Estado, StatusEtapa } from "./tipos"
+
+/* ───────────────────────── países (mesmos da página de captura) ───────────────────────── */
+const PAISES = [
+  { code: "UY", name: "Uruguay", dial: "+598", flag: "\u{1F1FA}\u{1F1FE}", placeholder: "99 123 456" },
+  { code: "AR", name: "Argentina", dial: "+54", flag: "\u{1F1E6}\u{1F1F7}", placeholder: "11 2345 6789" },
+  { code: "BR", name: "Brasil", dial: "+55", flag: "\u{1F1E7}\u{1F1F7}", placeholder: "11 98765 4321" },
+  { code: "CL", name: "Chile", dial: "+56", flag: "\u{1F1E8}\u{1F1F1}", placeholder: "9 8765 4321" },
+  { code: "PY", name: "Paraguay", dial: "+595", flag: "\u{1F1F5}\u{1F1FE}", placeholder: "981 234567" },
+  { code: "MX", name: "México", dial: "+52", flag: "\u{1F1F2}\u{1F1FD}", placeholder: "55 1234 5678" },
+  { code: "CO", name: "Colombia", dial: "+57", flag: "\u{1F1E8}\u{1F1F4}", placeholder: "300 123 4567" },
+  { code: "PE", name: "Perú", dial: "+51", flag: "\u{1F1F5}\u{1F1EA}", placeholder: "987 654 321" },
+  { code: "EC", name: "Ecuador", dial: "+593", flag: "\u{1F1EA}\u{1F1E8}", placeholder: "99 123 4567" },
+  { code: "VE", name: "Venezuela", dial: "+58", flag: "\u{1F1FB}\u{1F1EA}", placeholder: "412 123 4567" },
+  { code: "US", name: "Estados Unidos", dial: "+1", flag: "\u{1F1FA}\u{1F1F8}", placeholder: "202 555 0123" },
+  { code: "ES", name: "España", dial: "+34", flag: "\u{1F1EA}\u{1F1F8}", placeholder: "612 34 56 78" },
+]
+
+/* ───────────────────────── API real (/api/jornada) ───────────────────────── */
+const apiReal: Api = {
+  async estado() {
+    const r = await fetch("/api/jornada", { cache: "no-store" })
+    return r.json()
+  },
+  async acao(corpo) {
+    const r = await fetch("/api/jornada", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) })
+    return r.json()
+  },
+}
+
+/* ───────────────────────── som 8 bits (Web Audio, sem arquivos) ───────────────────────── */
+let audioCtx: AudioContext | null = null
+function tocar(notas: [number, number][], tipo: OscillatorType = "square") {
+  try {
+    audioCtx = audioCtx ?? new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)()
+    let t = audioCtx.currentTime
+    for (const [freq, dur] of notas) {
+      const o = audioCtx.createOscillator()
+      const g = audioCtx.createGain()
+      o.type = tipo
+      o.frequency.value = freq
+      g.gain.setValueAtTime(0.06, t)
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+      o.connect(g).connect(audioCtx.destination)
+      o.start(t)
+      o.stop(t + dur)
+      t += dur * 0.9
+    }
+  } catch {
+    /* sem áudio: segue sem som */
+  }
+}
+const SOM = {
+  moeda: () => tocar([[988, 0.08], [1319, 0.32]]),
+  fase: () => tocar([[523, 0.12], [659, 0.12], [784, 0.12], [1047, 0.18], [784, 0.1], [1047, 0.4]]),
+  tesouro: () => tocar([[392, 0.12], [523, 0.12], [659, 0.12], [784, 0.12], [1047, 0.12], [1319, 0.12], [1568, 0.5]]),
+  toque: () => tocar([[660, 0.05]]),
+}
+
+/* ───────────────────────── helpers ───────────────────────── */
+const ROTULOS_ETAPA: { sprite: Sprite; nome: string }[] = [
+  { sprite: "chave", nome: "LLAVE" },
+  { sprite: "bloco", nome: "DESAFIO" },
+  { sprite: "sino", nome: "AVISO" },
+]
+const tomDo = (s: StatusEtapa): Tom => (s === "ganho" ? "cor" : s === "perdido" ? "vermelho" : "cinza")
+const faseFeita = (a: Aula) => a.etapas.every((e) => e.status !== "pendente")
+const pontosDa = (a: Aula) => a.etapas.filter((e) => e.status === "ganho").length
+const dois = (n: number) => String(Math.max(0, n)).padStart(2, "0")
+
+type Celebracao = { tipo: "punto" } | { tipo: "fase"; aula: number; pontos: number } | { tipo: "final"; pontos: number; total: number }
+
+/* ═════════════════════════════════════════ APP ═════════════════════════════════════════ */
+export function JornadaApp() {
+  const [api, setApi] = useState<Api | null>(null)
+  const [tela, setTela] = useState<"carregando" | "login" | "perfil" | "painel" | "erro">("carregando")
+  const [estado, setEstado] = useState<Estado | null>(null)
+  const [fila, setFila] = useState<Celebracao[]>([])
+  const [mudo, setMudo] = useState(false)
+  const [offset, setOffset] = useState(0) // relógio do servidor - relógio do aparelho
+  const mudoRef = useRef(false)
+  mudoRef.current = mudo
+
+  const aplicar = useCallback((e: Estado) => {
+    if (e.agora) setOffset(new Date(e.agora).getTime() - Date.now())
+    setEstado(e)
+    setTela(e.precisa_perfil ? "perfil" : "painel")
+  }, [])
+
+  // começo: demo (?demo=1) ou cookie de login
+  useEffect(() => {
+    const demo = new URLSearchParams(window.location.search).get("demo") === "1"
+    const a = demo ? criarDemo() : apiReal
+    setApi(a)
+    try {
+      setMudo(localStorage.getItem("jornada_mudo") === "1")
+    } catch {}
+    a.estado()
+      .then((e) => (e.ok ? aplicar(e) : setTela(e.erro === "sem_login" ? "login" : "erro")))
+      .catch(() => setTela("erro"))
+  }, [aplicar])
+
+  const alternarSom = () => {
+    const novo = !mudo
+    setMudo(novo)
+    try {
+      localStorage.setItem("jornada_mudo", novo ? "1" : "0")
+    } catch {}
+  }
+
+  // depois de uma etapa: animações em sequência (+1 punto → fase → tesouro)
+  const depoisDaEtapa = useCallback(
+    (antes: Estado | null, depois: Estado) => {
+      const fx: Celebracao[] = []
+      if (depois.acao?.ponto) fx.push({ tipo: "punto" })
+      const aulaN = depois.acao?.aula
+      const a0 = antes?.aulas?.find((a) => a.aula === aulaN)
+      const a1 = depois.aulas?.find((a) => a.aula === aulaN)
+      if (a0 && a1 && !faseFeita(a0) && faseFeita(a1)) {
+        fx.push(a1.aula === 4 ? { tipo: "final", pontos: depois.pontos ?? 0, total: depois.total ?? 12 } : { tipo: "fase", aula: a1.aula, pontos: pontosDa(a1) })
+      }
+      if (fx.length) setFila((f) => [...f, ...fx])
+    },
+    [],
+  )
+
+  useEffect(() => {
+    const c = fila[0]
+    if (!c || mudoRef.current) return
+    if (c.tipo === "punto") SOM.moeda()
+    else if (c.tipo === "fase") SOM.fase()
+    else SOM.tesouro()
+  }, [fila])
+
+  if (!api || tela === "carregando") return <Fundo><Carregando /></Fundo>
+  if (tela === "erro")
+    return (
+      <Fundo>
+        <Caixa>
+          <p className="font-pixel text-center text-xs leading-6 text-[#FFC83D]">CONEXION PERDIDA</p>
+          <p className="mt-4 text-center text-zinc-300">No pudimos cargar tu tablero. Probá de nuevo en unos segundos.</p>
+          <BotaoArcade onClick={() => window.location.reload()} className="mt-6">↻ REINTENTAR</BotaoArcade>
+        </Caixa>
+      </Fundo>
+    )
+  if (tela === "login") return <Fundo><Login api={api} aoEntrar={aplicar} /></Fundo>
+  if (tela === "perfil") return <Fundo><Perfil api={api} aoSalvar={aplicar} /></Fundo>
+
+  return (
+    <Fundo>
+      <Painel
+        estado={estado!}
+        api={api}
+        offset={offset}
+        mudo={mudo}
+        alternarSom={alternarSom}
+        aoAtualizar={(novo) => {
+          depoisDaEtapa(estado, novo)
+          aplicar(novo)
+        }}
+        aoSair={async () => {
+          await api.acao({ acao: "salir" })
+          setEstado(null)
+          setTela("login")
+        }}
+      />
+      {fila[0] && <Celebrar c={fila[0]} fechar={() => setFila((f) => f.slice(1))} />}
+    </Fundo>
+  )
+}
+
+/* ═════════════════════════════════════════ LOGIN ═════════════════════════════════════════ */
+function Login({ api, aoEntrar }: { api: Api; aoEntrar: (e: Estado) => void }) {
+  const [pais, setPais] = useState(PAISES[0])
+  const [abrir, setAbrir] = useState(false)
+  const [numero, setNumero] = useState("")
+  const [erro, setErro] = useState("")
+  const [enviando, setEnviando] = useState(false)
+
+  useEffect(() => {
+    fetch("/api/get-country")
+      .then((r) => r.json())
+      .then((d) => {
+        const p = PAISES.find((c) => c.code === d.country)
+        if (p) setPais(p)
+      })
+      .catch(() => {})
+  }, [])
+
+  const entrar = async (ev: React.FormEvent) => {
+    ev.preventDefault()
+    setErro("")
+    const tel = telefoneComPais(numero, { nome: pais.name, ddi: pais.dial })
+    if (!telefoneValido(tel)) {
+      setErro("Revisá tu número de WhatsApp")
+      return
+    }
+    setEnviando(true)
+    try {
+      const r = await api.acao({ acao: "entrar", telefono: tel })
+      if (r.ok) aoEntrar(r)
+      else setErro(r.erro === "telefone_invalido" ? "Revisá tu número de WhatsApp" : "No pudimos entrar ahora. Probá de nuevo.")
+    } catch {
+      setErro("No pudimos entrar ahora. Probá de nuevo.")
+    } finally {
+      setEnviando(false)
+    }
+  }
+
+  return (
+    <div className="flex min-h-[100svh] flex-col items-center justify-center px-4 py-10">
+      <div className="mb-6 flex items-end gap-3">
+        <Pixel nome="moeda" tamanho={34} className="jr-flutuar" />
+        <Pixel nome="trofeu" tamanho={44} className="jr-flutuar [animation-delay:.3s]" />
+        <Pixel nome="bau" tamanho={46} className="jr-flutuar [animation-delay:.6s]" />
+      </div>
+      <h1 className="font-pixel text-center text-[15px] leading-7 text-white sm:text-xl sm:leading-9">
+        LA JORNADA DEL
+        <br />
+        <span className="text-[#00D084]">INVERSIONISTA</span>
+      </h1>
+      <p className="font-pixel jr-piscar mt-5 text-[10px] text-[#FFC83D]">PRESS START</p>
+
+      <Caixa className="mt-8">
+        <form onSubmit={entrar}>
+          <label htmlFor="jr-tel" className="block text-center text-[15px] text-zinc-200">
+            Ingresá tu <b>WhatsApp</b> para entrar a tu tablero.
+            <br />
+            <span className="text-zinc-400">Es tu llave para las 4 clases.</span>
+          </label>
+          <div className="mt-5 flex gap-2">
+            <div className="relative shrink-0">
+              <button
+                type="button"
+                aria-label="Seleccionar país"
+                aria-expanded={abrir}
+                onClick={() => setAbrir(!abrir)}
+                className="flex h-[52px] items-center gap-1.5 border-2 border-[#3a3a3a] bg-[#101010] px-3 text-white hover:border-[#00D084]"
+              >
+                <span className="text-xl">{pais.flag}</span>
+                <span className="text-sm">{pais.dial}</span>
+                <span className="text-xs text-zinc-400">▼</span>
+              </button>
+              {abrir && (
+                <div className="absolute left-0 top-full z-50 mt-1 max-h-[40vh] min-w-[220px] overflow-y-auto border-2 border-[#3a3a3a] bg-[#151515] shadow-xl">
+                  {PAISES.map((p) => (
+                    <button
+                      key={p.code}
+                      type="button"
+                      onClick={() => {
+                        setPais(p)
+                        setAbrir(false)
+                      }}
+                      className="flex w-full items-center gap-3 px-4 py-2 text-left text-white hover:bg-[#262626]"
+                    >
+                      <span className="text-xl">{p.flag}</span>
+                      <span className="flex-1 text-sm">{p.name}</span>
+                      <span className="text-sm text-zinc-400">{p.dial}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <input
+              id="jr-tel"
+              type="tel"
+              inputMode="numeric"
+              autoComplete="tel"
+              value={numero}
+              onChange={(e) => {
+                setNumero(e.target.value.replace(/[^\d\s]/g, ""))
+                if (erro) setErro("")
+              }}
+              placeholder={pais.placeholder}
+              className={`h-[52px] min-w-0 flex-1 border-2 bg-[#101010] px-3 text-base text-white outline-none placeholder:text-zinc-600 ${erro ? "border-[#FFC83D]" : "border-[#3a3a3a] focus:border-[#00D084]"}`}
+            />
+          </div>
+          {erro && <p className="mt-2 text-sm text-[#FFC83D]">{erro}</p>}
+          <BotaoArcade type="submit" disabled={enviando} className="mt-5">
+            {enviando ? "CARGANDO…" : "▶ ENTRAR"}
+          </BotaoArcade>
+        </form>
+      </Caixa>
+    </div>
+  )
+}
+
+/* ═════════════════════════════════════════ PERFIL (não inscritos) ═════════════════════════════════════════ */
+function Perfil({ api, aoSalvar }: { api: Api; aoSalvar: (e: Estado) => void }) {
+  const [edad, setEdad] = useState("")
+  const [genero, setGenero] = useState("")
+  const [erro, setErro] = useState("")
+  const [enviando, setEnviando] = useState(false)
+  const salvar = async (ev: React.FormEvent) => {
+    ev.preventDefault()
+    if (!edad || !genero) {
+      setErro("Completá las dos opciones para seguir")
+      return
+    }
+    setEnviando(true)
+    try {
+      const r = await api.acao({ acao: "perfil", edad, genero })
+      if (r.ok) aoSalvar(r)
+      else setErro("No pudimos guardar. Probá de nuevo.")
+    } catch {
+      setErro("No pudimos guardar. Probá de nuevo.")
+    } finally {
+      setEnviando(false)
+    }
+  }
+  const sel = "mt-2 h-[52px] w-full border-2 border-[#3a3a3a] bg-[#101010] px-3 text-base text-white outline-none focus:border-[#00D084]"
+  return (
+    <div className="flex min-h-[100svh] flex-col items-center justify-center px-4 py-10">
+      <Pixel nome="estrela" tamanho={44} className="jr-flutuar" />
+      <h1 className="font-pixel mt-5 text-center text-sm leading-7 text-white">¡UN ULTIMO PASO!</h1>
+      <Caixa className="mt-6">
+        <form onSubmit={salvar} className="space-y-4">
+          <p className="text-center text-zinc-300">Contanos un poco de vos para armar tu tablero.</p>
+          <div>
+            <label htmlFor="jr-edad" className="text-sm font-semibold text-white">1. ¿Cuál es tu rango de edad?</label>
+            <select id="jr-edad" value={edad} onChange={(e) => setEdad(e.target.value)} className={sel}>
+              <option value="">Seleccionar opción</option>
+              <option value="menor_25">Menor de 25</option>
+              <option value="25_34">25 a 34 años</option>
+              <option value="35_44">35 a 44 años</option>
+              <option value="45_54">45 a 54 años</option>
+              <option value="55_64">55 a 64 años</option>
+              <option value="mayor_65">+65</option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor="jr-genero" className="text-sm font-semibold text-white">2. ¿Cuál es tu sexo?</label>
+            <select id="jr-genero" value={genero} onChange={(e) => setGenero(e.target.value)} className={sel}>
+              <option value="">Seleccionar opción</option>
+              <option value="hombre">Hombre</option>
+              <option value="mujer">Mujer</option>
+            </select>
+          </div>
+          {erro && <p className="text-sm text-[#FFC83D]">{erro}</p>}
+          <BotaoArcade type="submit" disabled={enviando}>{enviando ? "GUARDANDO…" : "▶ CONTINUAR"}</BotaoArcade>
+        </form>
+      </Caixa>
+    </div>
+  )
+}
+
+/* ═════════════════════════════════════════ PAINEL ═════════════════════════════════════════ */
+function Painel({
+  estado,
+  api,
+  offset,
+  mudo,
+  alternarSom,
+  aoAtualizar,
+  aoSair,
+}: {
+  estado: Estado
+  api: Api
+  offset: number
+  mudo: boolean
+  alternarSom: () => void
+  aoAtualizar: (e: Estado) => void
+  aoSair: () => void
+}) {
+  const aulas = estado.aulas ?? []
+  const pontos = estado.pontos ?? 0
+  const total = estado.total ?? 12
+  const abertaAtual = aulas.find((a) => a.estado === "aberta" && !faseFeita(a))?.aula ?? null
+  const [aberta, setAberta] = useState<number | null>(abertaAtual)
+  useEffect(() => setAberta((v) => v ?? abertaAtual), [abertaAtual])
+
+  const aula4 = aulas.find((a) => a.aula === 4)
+  const tesouroAberto = aula4?.etapas[2]?.status === "ganho"
+  const jornadaFeita = aulas.length === 4 && aulas.every(faseFeita)
+
+  return (
+    <div className="mx-auto w-full max-w-xl pb-16">
+      {/* HUD */}
+      <header className="sticky top-0 z-30 border-b-4 border-black bg-[#151515]/95 px-4 pb-3 pt-[calc(env(safe-area-inset-top,0px)+12px)] backdrop-blur">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Pixel nome="moeda" tamanho={26} className="jr-girar" />
+            <div>
+              <p className="font-pixel text-[8px] tracking-widest text-zinc-400">PUNTOS</p>
+              <p className="font-pixel text-lg text-[#FFC83D] tabular-nums">
+                {dois(pontos)}
+                <span className="text-zinc-500">/{total}</span>
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={alternarSom}
+            aria-label={mudo ? "Activar sonido" : "Silenciar"}
+            className="font-pixel border-2 border-[#3a3a3a] px-2.5 py-2 text-[9px] text-zinc-300 hover:border-[#00D084]"
+          >
+            {mudo ? "SONIDO OFF" : "SONIDO ON"}
+          </button>
+        </div>
+        <div className="mt-3 grid grid-cols-12 gap-[3px]" aria-label={`${pontos} de ${total} puntos`}>
+          {Array.from({ length: total }).map((_, i) => (
+            <div key={i} className={`h-3 border-2 border-black ${i < pontos ? "bg-[#FFC83D] shadow-[inset_0_-3px_0_#C98A12]" : "bg-[#2a2a2a]"}`} />
+          ))}
+        </div>
+      </header>
+
+      <div className="px-4 pt-6">
+        <p className="font-pixel text-center text-[10px] leading-5 text-[#00D084]">LA JORNADA DEL INVERSIONISTA</p>
+        <p className="mt-2 text-center text-sm text-zinc-400">3 puntos por clase · completá las 4 y abrí el tesoro</p>
+
+        {/* largada */}
+        <div className="jr-xadrez mx-auto mt-6 h-4 w-40 border-2 border-black" />
+        <p className="font-pixel mt-2 text-center text-[8px] text-zinc-500">LARGADA</p>
+
+        <div className="relative mt-2">
+          <div className="jr-pista absolute bottom-0 left-1/2 top-0 w-3 -translate-x-1/2" aria-hidden="true" />
+          {aulas.map((a) => (
+            <Fase
+              key={a.aula}
+              aula={a}
+              api={api}
+              offset={offset}
+              expandida={aberta === a.aula}
+              alternar={() => setAberta(aberta === a.aula ? null : a.aula)}
+              aoAtualizar={aoAtualizar}
+            />
+          ))}
+
+          {/* tesouro */}
+          <div className="relative z-10 mt-8 flex flex-col items-center">
+            <div className={`border-4 border-black p-4 ${tesouroAberto ? "bg-[#2b2210] jr-brilho" : "bg-[#1b1b1b]"}`}>
+              <Pixel nome={tesouroAberto ? "bauAberto" : "bau"} tom={tesouroAberto || jornadaFeita ? "cor" : "cinza"} tamanho={92} className={tesouroAberto ? "jr-flutuar" : ""} />
+            </div>
+            <p className={`font-pixel mt-3 text-xs ${tesouroAberto ? "text-[#FFC83D]" : "text-zinc-500"}`}>{tesouroAberto ? "¡TESORO ABIERTO!" : "EL TESORO"}</p>
+            <p className="mt-1 text-center text-sm text-zinc-400">
+              {jornadaFeita ? `Terminaste la jornada con ${pontos} de ${total} puntos.` : "Te espera al final de la clase 4."}
+            </p>
+          </div>
+        </div>
+
+        <button onClick={aoSair} className="mx-auto mt-12 block text-xs text-zinc-500 underline underline-offset-4 hover:text-zinc-300">
+          ¿No es tu número? Cambiar
+        </button>
+      </div>
+    </div>
+  )
+}
+
+/* ═════════════════════════════════════════ FASE (uma aula) ═════════════════════════════════════════ */
+function Fase({
+  aula,
+  api,
+  offset,
+  expandida,
+  alternar,
+  aoAtualizar,
+}: {
+  aula: Aula
+  api: Api
+  offset: number
+  expandida: boolean
+  alternar: () => void
+  aoAtualizar: (e: Estado) => void
+}) {
+  const feita = faseFeita(aula)
+  const bloqueada = aula.estado === "bloqueada"
+  const pts = pontosDa(aula)
+  const selo = bloqueada ? "BLOQUEADO" : feita ? "COMPLETADO" : aula.estado === "fechada" ? "FINALIZADO" : "EN JUEGO"
+  const corSelo = bloqueada ? "bg-[#2a2a2a] text-zinc-400" : feita ? "bg-[#00D084] text-black" : aula.estado === "fechada" ? "bg-[#3a3a3a] text-zinc-300" : "bg-[#FFC83D] text-black jr-piscar-suave"
+
+  return (
+    <section className="relative z-10 mt-7">
+      <div className={`border-4 border-black ${bloqueada ? "bg-[#1a1a1a]" : "bg-[#202020]"} shadow-[6px_6px_0_#000]`}>
+        <button onClick={alternar} disabled={bloqueada} className="flex w-full items-center gap-3 p-4 text-left" aria-expanded={expandida}>
+          <div className={`flex h-12 w-12 shrink-0 items-center justify-center border-4 border-black ${bloqueada ? "bg-[#2a2a2a]" : feita ? "bg-[#00D084]" : "bg-[#FFC83D]"}`}>
+            {bloqueada ? <Pixel nome="cadeado" tamanho={26} /> : <span className="font-pixel text-base text-black">{aula.aula}</span>}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="font-pixel text-[11px] leading-5 text-white">MUNDO {aula.aula}</p>
+            <p className="text-sm text-zinc-400">{aula.titulo}</p>
+          </div>
+          <span className={`font-pixel shrink-0 px-2 py-1.5 text-[8px] ${corSelo}`}>{selo}</span>
+        </button>
+
+        {/* troféus */}
+        <div className="flex items-center justify-around border-t-4 border-black px-3 py-3">
+          {ROTULOS_ETAPA.map((r, i) => {
+            const st = aula.etapas[i]?.status ?? "pendente"
+            const sprite: Sprite = aula.aula === 4 && i === 2 ? "bau" : r.sprite
+            return (
+              <div key={r.nome} className="flex flex-col items-center gap-1.5">
+                <div className={`border-2 p-1.5 ${st === "ganho" ? "border-[#FFC83D] bg-[#2b2210]" : st === "perdido" ? "border-[#FF5A5A] bg-[#2a1414]" : "border-[#333] bg-[#181818]"}`}>
+                  <Pixel nome={sprite} tom={bloqueada ? "cinza" : tomDo(st)} tamanho={30} />
+                </div>
+                <span className={`font-pixel text-[7px] ${st === "ganho" ? "text-[#FFC83D]" : st === "perdido" ? "text-[#FF5A5A]" : "text-zinc-500"}`}>
+                  {aula.aula === 4 && i === 2 ? "TESORO" : r.nome}
+                </span>
+              </div>
+            )
+          })}
+          <div className="text-center">
+            <p className="font-pixel text-sm text-white tabular-nums">{pts}/3</p>
+            <p className="font-pixel mt-1 text-[7px] text-zinc-500">PUNTOS</p>
+          </div>
+        </div>
+
+        {bloqueada && <Contagem alvo={aula.libera_em} offset={offset} />}
+
+        {expandida && !bloqueada && (
+          <div className="space-y-4 border-t-4 border-black bg-[#181818] p-4">
+            <EtapaPalavra aula={aula} api={api} aoAtualizar={aoAtualizar} />
+            <EtapaPergunta aula={aula} api={api} aoAtualizar={aoAtualizar} />
+            <EtapaAviso aula={aula} api={api} aoAtualizar={aoAtualizar} />
+          </div>
+        )}
+      </div>
+    </section>
+  )
+}
+
+function Contagem({ alvo, offset }: { alvo: string; offset: number }) {
+  const [agora, setAgora] = useState(() => Date.now() + offset)
+  useEffect(() => {
+    const t = setInterval(() => setAgora(Date.now() + offset), 1000)
+    return () => clearInterval(t)
+  }, [offset])
+  const ms = Math.max(0, new Date(alvo).getTime() - agora)
+  useEffect(() => {
+    if (ms === 0) {
+      const t = setTimeout(() => window.location.reload(), 1500)
+      return () => clearTimeout(t)
+    }
+  }, [ms])
+  const s = Math.floor(ms / 1000)
+  const d = Math.floor(s / 86400)
+  const h = Math.floor((s % 86400) / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  const seg = s % 60
+  return (
+    <div className="border-t-4 border-black bg-[#141414] px-4 py-3 text-center">
+      <p className="font-pixel text-[8px] text-zinc-500">SE DESBLOQUEA EN</p>
+      <p className="font-pixel mt-2 text-base text-[#FFC83D] tabular-nums">
+        {d > 0 && <>{d}D </>}
+        {dois(h)}:{dois(m)}:{dois(seg)}
+      </p>
+    </div>
+  )
+}
+
+/* ───────────────────────── etapas ───────────────────────── */
+function CaixaEtapa({ n, titulo, status, children }: { n: number; titulo: string; status: StatusEtapa; children: React.ReactNode }) {
+  const borda = status === "ganho" ? "border-[#FFC83D]" : status === "perdido" ? "border-[#FF5A5A]/70" : "border-[#3a3a3a]"
+  return (
+    <div className={`border-2 ${borda} bg-[#101010] p-4`}>
+      <div className="flex items-center gap-2">
+        <span className="font-pixel flex h-6 w-6 items-center justify-center bg-[#00D084] text-[9px] text-black">{n}</span>
+        <p className="font-pixel text-[9px] leading-4 text-white">{titulo}</p>
+        {status === "ganho" && <span className="font-pixel ml-auto text-[8px] text-[#FFC83D]">+1</span>}
+      </div>
+      <div className="mt-3">{children}</div>
+    </div>
+  )
+}
+
+function useEnvio(api: Api, aula: Aula, etapa: number, aoAtualizar: (e: Estado) => void) {
+  const [enviando, setEnviando] = useState(false)
+  const enviar = async (valor: string) => {
+    setEnviando(true)
+    try {
+      const r = await api.acao({ acao: "etapa", aula: aula.aula, etapa, valor })
+      if (r.ok) aoAtualizar(r)
+      return r
+    } catch {
+      return { ok: false, erro: "indisponivel" } as Estado
+    } finally {
+      setEnviando(false)
+    }
+  }
+  return { enviando, enviar }
+}
+
+function EtapaPalavra({ aula, api, aoAtualizar }: { aula: Aula; api: Api; aoAtualizar: (e: Estado) => void }) {
+  const st = aula.etapas[0].status
+  const [palavra, setPalavra] = useState("")
+  const [aviso, setAviso] = useState("")
+  const [tremer, setTremer] = useState(false)
+  const { enviando, enviar } = useEnvio(api, aula, 1, aoAtualizar)
+  const fechada = aula.estado === "fechada"
+  const canjear = async (ev: React.FormEvent) => {
+    ev.preventDefault()
+    if (!palavra.trim()) return
+    setAviso("")
+    const r = await enviar(palavra)
+    if (!r.ok) {
+      setTremer(true)
+      setTimeout(() => setTremer(false), 500)
+      setAviso(r.erro === "tente_de_novo" ? "Mmm… revisá la palabra y probá de nuevo 👀" : "No pudimos registrar ahora. Probá de nuevo.")
+    }
+  }
+  return (
+    <CaixaEtapa n={1} titulo="PALABRA CLAVE" status={st}>
+      {st === "ganho" ? (
+        <p className="text-sm text-[#FFC83D]">¡Llave conseguida! Palabra clave registrada.</p>
+      ) : fechada ? (
+        <p className="text-sm text-zinc-400">Esta etapa ya cerró.</p>
+      ) : (
+        <form onSubmit={canjear} className={tremer ? "jr-tremer" : ""}>
+          <p className="text-sm text-zinc-300">Escribí la palabra clave que Martín dijo en la clase.</p>
+          <div className="mt-3 flex gap-2">
+            <input
+              value={palavra}
+              onChange={(e) => setPalavra(e.target.value)}
+              placeholder="Palabra clave"
+              aria-label="Palabra clave"
+              className="h-12 min-w-0 flex-1 border-2 border-[#3a3a3a] bg-black px-3 text-base uppercase tracking-wider text-white outline-none focus:border-[#00D084]"
+            />
+            <button disabled={enviando} className="font-pixel shrink-0 border-4 border-black bg-[#00D084] px-3 text-[9px] text-black shadow-[3px_3px_0_#000] active:translate-y-0.5 disabled:opacity-60">
+              {enviando ? "…" : "CANJEAR"}
+            </button>
+          </div>
+          {aviso && <p className="mt-2 text-sm text-[#FFC83D]">{aviso}</p>}
+        </form>
+      )}
+    </CaixaEtapa>
+  )
+}
+
+function EtapaPergunta({ aula, api, aoAtualizar }: { aula: Aula; api: Api; aoAtualizar: (e: Estado) => void }) {
+  const st = aula.etapas[1].status
+  const respondida = aula.etapas[1].resposta
+  const { enviando, enviar } = useEnvio(api, aula, 2, aoAtualizar)
+  const [escolha, setEscolha] = useState<number | null>(null)
+  const fechada = aula.estado === "fechada"
+  const letras = ["A", "B", "C", "D", "E"]
+  return (
+    <CaixaEtapa n={2} titulo="DESAFIO DE LA CLASE" status={st}>
+      {!aula.pergunta ? (
+        <p className="text-sm text-zinc-400">El desafío aparece cuando empieza la clase.</p>
+      ) : (
+        <>
+          <p className="text-[15px] font-semibold leading-snug text-white">{aula.pergunta}</p>
+          <div className="mt-3 space-y-2">
+            {aula.opcoes.map((op, i) => {
+              const marcada = respondida != null ? Number(respondida) === i : escolha === i
+              const travada = st !== "pendente" || fechada
+              return (
+                <button
+                  key={i}
+                  disabled={travada || enviando}
+                  onClick={async () => {
+                    setEscolha(i)
+                    if (!mudoGlobal()) SOM.toque()
+                    await enviar(String(i))
+                  }}
+                  className={`flex w-full items-start gap-3 border-2 p-3 text-left text-sm transition-colors ${
+                    marcada ? "border-[#00D084] bg-[#0f2a20] text-white" : "border-[#333] bg-black text-zinc-200 hover:border-[#00D084]"
+                  } ${travada && !marcada ? "opacity-50" : ""}`}
+                >
+                  <span className="font-pixel mt-0.5 text-[9px] text-[#00D084]">{letras[i]}</span>
+                  <span>{op}</span>
+                </button>
+              )
+            })}
+          </div>
+          {st !== "pendente" && <p className="mt-3 text-sm text-zinc-300">¡Respuesta registrada! Seguí con el próximo paso.</p>}
+        </>
+      )}
+    </CaixaEtapa>
+  )
+}
+
+function EtapaAviso({ aula, api, aoAtualizar }: { aula: Aula; api: Api; aoAtualizar: (e: Estado) => void }) {
+  const st = aula.etapas[2].status
+  const { enviando, enviar } = useEnvio(api, aula, 3, aoAtualizar)
+  const final = aula.aula === 4
+  const rotulo = aula.rotulo_etapa3 ?? (final ? "ABRIR EL TESORO" : "ACTIVAR NOTIFICACION")
+  const fechada = aula.estado === "fechada"
+  return (
+    <CaixaEtapa n={3} titulo={final ? "EL TESORO FINAL" : "AVISO DE LA PROXIMA CLASE"} status={st}>
+      <p className="text-sm text-zinc-300">
+        {final
+          ? "Tocá el botón para abrir el tesoro final de la jornada."
+          : 'Se abre YouTube: tocá "Notificarme" 🔔 para que te avise cuando empiece la próxima clase.'}
+      </p>
+      {aula.link_etapa3 ? (
+        <a
+          href={aula.link_etapa3}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => {
+            if (st === "pendente" && !fechada && !enviando) void enviar("click")
+          }}
+          className="font-pixel mt-3 flex min-h-[52px] items-center justify-center border-4 border-black bg-[#FFC83D] px-3 text-center text-[9px] leading-4 text-black shadow-[4px_4px_0_#000] active:translate-y-0.5"
+        >
+          {final ? "★ " : "🔔 "}
+          {rotulo}
+        </a>
+      ) : (
+        <p className="font-pixel mt-3 border-2 border-dashed border-[#3a3a3a] p-3 text-center text-[8px] leading-4 text-zinc-500">DISPONIBLE PRONTO</p>
+      )}
+    </CaixaEtapa>
+  )
+}
+
+function mudoGlobal() {
+  try {
+    return localStorage.getItem("jornada_mudo") === "1"
+  } catch {
+    return false
+  }
+}
+
+/* ═════════════════════════════════════════ CELEBRAÇÕES ═════════════════════════════════════════ */
+function Celebrar({ c, fechar }: { c: Celebracao; fechar: () => void }) {
+  useEffect(() => {
+    const t = setTimeout(fechar, c.tipo === "punto" ? 1500 : 4200)
+    return () => clearTimeout(t)
+  }, [c, fechar])
+  const confete = useMemo(
+    () =>
+      Array.from({ length: c.tipo === "punto" ? 0 : 36 }).map((_, i) => ({
+        left: Math.random() * 100,
+        delay: Math.random() * 0.8,
+        dur: 1.6 + Math.random() * 1.4,
+        cor: ["#FFC83D", "#00D084", "#FFFFFF", "#FF5A5A", "#5AB3FF"][i % 5],
+      })),
+    [c],
+  )
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-6" onClick={fechar} role="status" aria-live="polite">
+      {confete.map((p, i) => (
+        <span key={i} className="jr-confete" style={{ left: `${p.left}%`, animationDelay: `${p.delay}s`, animationDuration: `${p.dur}s`, background: p.cor }} />
+      ))}
+      {c.tipo === "punto" && (
+        <div className="jr-pop flex flex-col items-center">
+          <Pixel nome="moeda" tamanho={96} className="jr-girar-rapido" />
+          <p className="font-pixel jr-subir mt-5 text-2xl text-[#FFC83D] [text-shadow:4px_4px_0_#000]">+1 PUNTO</p>
+        </div>
+      )}
+      {c.tipo === "fase" && (
+        <div className="jr-pop w-full max-w-sm border-4 border-black bg-[#202020] text-center shadow-[8px_8px_0_#000]">
+          <div className="jr-xadrez h-6 border-b-4 border-black" />
+          <div className="p-6">
+            <Pixel nome="trofeu" tamanho={84} className="jr-flutuar mx-auto" />
+            <p className="font-pixel mt-5 text-sm leading-7 text-white">
+              ¡MUNDO {c.aula}
+              <br />
+              <span className="text-[#00D084]">COMPLETADO!</span>
+            </p>
+            <p className="mt-3 text-zinc-300">Sumaste {c.pontos} de 3 puntos en esta fase.</p>
+            <p className="font-pixel mt-4 text-[8px] text-zinc-500">PROXIMA PARADA: MUNDO {c.aula + 1}</p>
+          </div>
+          <div className="jr-xadrez h-6 border-t-4 border-black" />
+        </div>
+      )}
+      {c.tipo === "final" && (
+        <div className="jr-pop w-full max-w-sm border-4 border-black bg-[#2b2210] p-6 text-center shadow-[8px_8px_0_#000]">
+          <Pixel nome="bauAberto" tamanho={120} className="jr-flutuar mx-auto" />
+          <p className="font-pixel mt-5 text-sm leading-7 text-[#FFC83D]">¡TESORO DESBLOQUEADO!</p>
+          <p className="mt-3 text-zinc-200">Terminaste la jornada del inversionista.</p>
+          <p className="font-pixel mt-4 text-2xl text-white tabular-nums">
+            {dois(c.pontos)}
+            <span className="text-zinc-500">/{c.total}</span>
+          </p>
+          <p className="font-pixel mt-1 text-[8px] text-zinc-400">PUNTAJE FINAL</p>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/* ═════════════════════════════════════════ BASE VISUAL ═════════════════════════════════════════ */
+function Fundo({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="jr-fundo min-h-[100svh] text-white" style={{ fontFamily: "var(--font-exo), system-ui, sans-serif" }}>
+      <style>{CSS}</style>
+      {children}
+    </div>
+  )
+}
+
+function Caixa({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return <div className={`w-full max-w-sm border-4 border-black bg-[#202020] p-5 shadow-[8px_8px_0_#000] ${className}`}>{children}</div>
+}
+
+function BotaoArcade({ children, className = "", ...p }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      {...p}
+      className={`font-pixel flex min-h-[56px] w-full items-center justify-center border-4 border-black bg-[#00D084] px-4 text-xs text-black shadow-[4px_4px_0_#000] transition-transform active:translate-x-0.5 active:translate-y-0.5 active:shadow-[2px_2px_0_#000] disabled:opacity-60 ${className}`}
+    >
+      {children}
+    </button>
+  )
+}
+
+function Carregando() {
+  return (
+    <div className="flex min-h-[100svh] flex-col items-center justify-center gap-5">
+      <Pixel nome="moeda" tamanho={48} className="jr-girar-rapido" />
+      <p className="font-pixel jr-piscar text-[10px] text-zinc-400">CARGANDO…</p>
+    </div>
+  )
+}
+
+const CSS = `
+.font-pixel{font-family:var(--font-pixel),ui-monospace,monospace;letter-spacing:.02em}
+.jr-fundo{background-color:#121212;background-image:
+  radial-gradient(#ffffff10 1px,transparent 1px),
+  linear-gradient(180deg,#121212 0%,#161616 60%,#101010 100%);
+  background-size:18px 18px,100% 100%}
+.jr-pista{background:repeating-linear-gradient(180deg,#3a3a3a 0 14px,#2a2a2a 14px 28px);border-left:3px solid #000;border-right:3px solid #000}
+.jr-xadrez{background:repeating-conic-gradient(#fff 0 25%,#111 0 50%) 0 0/16px 16px}
+@keyframes jr-flutuar{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.jr-flutuar{animation:jr-flutuar 2.2s ease-in-out infinite}
+@keyframes jr-girar{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.15)}}
+.jr-girar{animation:jr-girar 2.4s steps(6) infinite}
+.jr-girar-rapido{animation:jr-girar .6s steps(4) infinite}
+@keyframes jr-piscar{0%,49%{opacity:1}50%,100%{opacity:0}}
+.jr-piscar{animation:jr-piscar 1.1s steps(1) infinite}
+@keyframes jr-piscar-suave{0%,100%{opacity:1}50%{opacity:.6}}
+.jr-piscar-suave{animation:jr-piscar-suave 1.4s ease-in-out infinite}
+@keyframes jr-pop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.08);opacity:1}100%{transform:scale(1)}}
+.jr-pop{animation:jr-pop .45s cubic-bezier(.2,.9,.3,1.3) both}
+@keyframes jr-subir{0%{transform:translateY(16px);opacity:0}30%{opacity:1}100%{transform:translateY(-10px)}}
+.jr-subir{animation:jr-subir 1.2s ease-out both}
+@keyframes jr-tremer{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.jr-tremer{animation:jr-tremer .4s}
+@keyframes jr-cair{0%{transform:translateY(-10vh) rotate(0)}100%{transform:translateY(110vh) rotate(540deg)}}
+.jr-confete{position:fixed;top:0;width:8px;height:8px;animation:jr-cair linear both;pointer-events:none}
+@keyframes jr-brilho{0%,100%{box-shadow:0 0 0 0 #FFC83D55}50%{box-shadow:0 0 28px 6px #FFC83D88}}
+.jr-brilho{animation:jr-brilho 2s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.jr-flutuar,.jr-girar,.jr-girar-rapido,.jr-piscar,.jr-piscar-suave,.jr-brilho,.jr-confete{animation:none}.jr-confete{display:none}}
+`
