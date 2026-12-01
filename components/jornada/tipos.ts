@@ -7,6 +7,7 @@ export type Aula = {
   titulo: string
   libera_em: string
   fecha_em: string | null
+  pergunta_fecha_em?: string | null
   estado: "bloqueada" | "aberta" | "fechada"
   pergunta: string | null
   opcoes: string[]
@@ -20,6 +21,8 @@ export type Estado = {
   erro?: string
   agora?: string
   inscrito?: boolean
+  nome?: string | null
+  telefone?: string | null
   precisa_perfil?: boolean
   pontos?: number
   total?: number

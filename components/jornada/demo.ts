@@ -21,6 +21,8 @@ export function criarDemo(): Api {
   ]
   const feito: Record<string, { ponto: boolean; resposta: string }> = {}
   let logado = false
+  let nome: string | null = null
+  let telefone: string | null = null
   let perfil = true
 
   const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]/g, "")
@@ -35,6 +37,7 @@ export function criarDemo(): Api {
         titulo: c.titulo,
         libera_em: new Date(c.libera).toISOString(),
         fecha_em: new Date(c.fecha).toISOString(),
+        pergunta_fecha_em: new Date(i === 0 ? agora + 25 * 60_000 : c.libera + 2 * h).toISOString(),
         estado: !liberada ? "bloqueada" : fechada ? "fechada" : "aberta",
         pergunta: liberada ? c.pergunta : null,
         opcoes: liberada ? c.opcoes : [],
@@ -48,7 +51,7 @@ export function criarDemo(): Api {
       }
     })
     const pontos = Object.values(feito).filter((f) => f.ponto).length
-    return { ok: true, agora: new Date(t).toISOString(), inscrito: perfil, precisa_perfil: !perfil, pontos, total: 12, aulas, premio: null, social: { jogadores: 1240, completos: { "1": 860 } } }
+    return { ok: true, agora: new Date(t).toISOString(), inscrito: perfil, nome, telefone, precisa_perfil: !perfil, pontos, total: 12, aulas, premio: null, social: { jogadores: 1240, completos: { "1": 860 } } }
   }
 
   const espera = () => new Promise((r) => setTimeout(r, 250))
@@ -66,6 +69,8 @@ export function criarDemo(): Api {
       }
       if (b.acao === "entrar") {
         logado = true
+        nome = String(b.nombre ?? "") || null
+        telefone = String(b.telefono ?? "") || null
         perfil = !String(b.telefono ?? "").endsWith("0")
         return montar()
       }
@@ -81,6 +86,7 @@ export function criarDemo(): Api {
         const chave = `${aula}-${etapa}`
         let ponto = true
         if (etapa === 1 && norm(String(b.valor ?? "")) !== norm(c.palavra)) return { ok: false, erro: "tente_de_novo" }
+        if (etapa === 2 && Date.now() >= (aula === 1 ? agora + 25 * 60_000 : c.libera + 2 * h)) return { ...montar(), ok: false, erro: "pergunta_encerrada" }
         if (etapa === 2) ponto = Number(b.valor) === c.correta
         const novo = !feito[chave]
         if (novo) feito[chave] = { ponto, resposta: String(b.valor ?? "") }

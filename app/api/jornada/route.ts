@@ -70,7 +70,8 @@ export async function POST(req: Request) {
   if (acao === "entrar") {
     const tel = String(b.telefono ?? "").replace(/\D/g, "")
     if (!/^\d{10,15}$/.test(tel)) return responder({ ok: false, erro: "telefone_invalido" })
-    const r = await painel({ acao: "entrar", telefono: tel })
+    const nombre = String(b.nombre ?? "").trim().slice(0, 80)
+    const r = await painel({ acao: "entrar", telefono: tel, nombre })
     return responder(r, r.ok ? tel : null)
   }
 
