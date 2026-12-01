@@ -48,7 +48,7 @@ export function criarDemo(): Api {
       }
     })
     const pontos = Object.values(feito).filter((f) => f.ponto).length
-    return { ok: true, agora: new Date(t).toISOString(), inscrito: perfil, precisa_perfil: !perfil, pontos, total: 12, aulas }
+    return { ok: true, agora: new Date(t).toISOString(), inscrito: perfil, precisa_perfil: !perfil, pontos, total: 12, aulas, premio: null, social: { jogadores: 1240, completos: { "1": 860 } } }
   }
 
   const espera = () => new Promise((r) => setTimeout(r, 250))

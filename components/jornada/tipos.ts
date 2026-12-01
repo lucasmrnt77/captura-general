@@ -24,5 +24,7 @@ export type Estado = {
   pontos?: number
   total?: number
   aulas?: Aula[]
+  premio?: string | null
+  social?: { jogadores: number; completos: Record<string, number> } | null
   acao?: { aula: number; etapa: number; ponto: boolean; novo: boolean }
 }

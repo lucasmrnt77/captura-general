@@ -73,6 +73,10 @@ const tomDo = (s: StatusEtapa): Tom => (s === "ganho" ? "cor" : s === "perdido" 
 const faseFeita = (a: Aula) => a.etapas.every((e) => e.status !== "pendente")
 const pontosDa = (a: Aula) => a.etapas.filter((e) => e.status === "ganho").length
 const dois = (n: number) => String(Math.max(0, n)).padStart(2, "0")
+const MIN_SOCIAL = 30 // abaixo disso o contador não aparece (número baixo não convence)
+const fmt = (n: number) => n.toLocaleString("es-AR")
+const PREMIO_PADRAO = "Un premio sorpresa para quienes completen 12/12"
+const LINK_JORNADA = "https://eventogeneral.metodoconsistente.com/jornada"
 
 type Celebracao = { tipo: "punto" } | { tipo: "fase"; aula: number; pontos: number } | { tipo: "final"; pontos: number; total: number }
 
@@ -375,6 +379,8 @@ function Painel({
   const [aberta, setAberta] = useState<number | null>(abertaAtual)
   useEffect(() => setAberta((v) => v ?? abertaAtual), [abertaAtual])
 
+  const social = estado.social ?? null
+  const premio = estado.premio || PREMIO_PADRAO
   const aula4 = aulas.find((a) => a.aula === 4)
   const tesouroAberto = aula4?.etapas[2]?.status === "ganho"
   const jornadaFeita = aulas.length === 4 && aulas.every(faseFeita)
@@ -412,6 +418,17 @@ function Painel({
       <div className="px-4 pt-6">
         <p className="font-pixel text-center text-[10px] leading-5 text-[#00D084]">LA JORNADA DEL INVERSIONISTA</p>
         <p className="mt-2 text-center text-sm text-zinc-400">3 puntos por clase · completá las 4 y abrí el tesoro</p>
+        {social && social.jogadores >= MIN_SOCIAL && (
+          <p className="mx-auto mt-3 w-fit border-2 border-black bg-[#2a1d0a] px-3 py-1.5 text-center text-sm text-[#FFC83D]">
+            🔥 <b className="tabular-nums">{fmt(social.jogadores)}</b> jugadores en la jornada
+          </p>
+        )}
+        <a href="#tesoro" className="mx-auto mt-3 flex w-fit items-center gap-2 border-2 border-dashed border-[#FFC83D]/60 px-3 py-2 text-sm text-zinc-200 hover:border-[#FFC83D]">
+          <Pixel nome="bau" tamanho={22} />
+          <span>
+            <b className="text-[#FFC83D]">Tesoro final:</b> {premio}
+          </span>
+        </a>
 
         {/* largada */}
         <div className="jr-xadrez mx-auto mt-6 h-4 w-40 border-2 border-black" />
@@ -425,6 +442,7 @@ function Painel({
               aula={a}
               api={api}
               offset={offset}
+              completaram={social?.completos?.[String(a.aula)] ?? 0}
               expandida={aberta === a.aula}
               alternar={() => setAberta(aberta === a.aula ? null : a.aula)}
               aoAtualizar={aoAtualizar}
@@ -432,7 +450,7 @@ function Painel({
           ))}
 
           {/* tesouro */}
-          <div className="relative z-10 mt-8 flex flex-col items-center">
+          <div id="tesoro" className="relative z-10 mt-8 flex scroll-mt-28 flex-col items-center">
             <div className={`border-4 border-black p-4 ${tesouroAberto ? "bg-[#2b2210] jr-brilho" : "bg-[#1b1b1b]"}`}>
               <Pixel nome={tesouroAberto ? "bauAberto" : "bau"} tom={tesouroAberto || jornadaFeita ? "cor" : "cinza"} tamanho={92} className={tesouroAberto ? "jr-flutuar" : ""} />
             </div>
@@ -440,6 +458,11 @@ function Painel({
             <p className="mt-1 text-center text-sm text-zinc-400">
               {jornadaFeita ? `Terminaste la jornada con ${pontos} de ${total} puntos.` : "Te espera al final de la clase 4."}
             </p>
+            <div className="mt-3 max-w-xs border-2 border-black bg-[#1b1b1b] px-4 py-3 text-center">
+              <p className="font-pixel text-[8px] text-[#FFC83D]">PREMIO</p>
+              <p className="mt-1.5 text-sm text-zinc-200">{premio}</p>
+              <p className="mt-1 text-xs text-zinc-500">Sumá los 12 puntos para desbloquearlo.</p>
+            </div>
           </div>
         </div>
 
@@ -456,6 +479,7 @@ function Fase({
   aula,
   api,
   offset,
+  completaram,
   expandida,
   alternar,
   aoAtualizar,
@@ -463,11 +487,15 @@ function Fase({
   aula: Aula
   api: Api
   offset: number
+  completaram: number
   expandida: boolean
   alternar: () => void
   aoAtualizar: (e: Estado) => void
 }) {
   const feita = faseFeita(aula)
+  const pendentes = aula.etapas.filter((e) => e.status === "pendente")
+  const faltaUma = aula.estado === "aberta" && pendentes.length === 1
+  const etapaFaltando = faltaUma ? pendentes[0].etapa : null
   const bloqueada = aula.estado === "bloqueada"
   const pts = pontosDa(aula)
   const selo = bloqueada ? "BLOQUEADO" : feita ? "COMPLETADO" : aula.estado === "fechada" ? "FINALIZADO" : "EN JUEGO"
@@ -494,7 +522,7 @@ function Fase({
             const sprite: Sprite = aula.aula === 4 && i === 2 ? "bau" : r.sprite
             return (
               <div key={r.nome} className="flex flex-col items-center gap-1.5">
-                <div className={`border-2 p-1.5 ${st === "ganho" ? "border-[#FFC83D] bg-[#2b2210]" : st === "perdido" ? "border-[#FF5A5A] bg-[#2a1414]" : "border-[#333] bg-[#181818]"}`}>
+                <div className={`border-2 p-1.5 ${etapaFaltando === i + 1 ? "jr-pulsar " : ""}${st === "ganho" ? "border-[#FFC83D] bg-[#2b2210]" : st === "perdido" ? "border-[#FF5A5A] bg-[#2a1414]" : "border-[#333] bg-[#181818]"}`}>
                   <Pixel nome={sprite} tom={bloqueada ? "cinza" : tomDo(st)} tamanho={30} />
                 </div>
                 <span className={`font-pixel text-[7px] ${st === "ganho" ? "text-[#FFC83D]" : st === "perdido" ? "text-[#FF5A5A]" : "text-zinc-500"}`}>
@@ -509,13 +537,26 @@ function Fase({
           </div>
         </div>
 
-        {bloqueada && <Contagem alvo={aula.libera_em} offset={offset} />}
+        {faltaUma && (
+          <button onClick={() => !expandida && alternar()} className="jr-pulsar-fundo flex w-full items-center justify-center gap-2 border-t-4 border-black px-4 py-3 text-center">
+            <span className="font-pixel jr-piscar text-[10px] text-[#FFC83D]">▼</span>
+            <span className="text-sm font-semibold text-white">¡Te falta 1 paso para completar el Mundo {aula.aula}!</span>
+          </button>
+        )}
+
+        {!bloqueada && completaram >= MIN_SOCIAL && (
+          <p className="border-t-4 border-black bg-[#151515] px-4 py-2 text-center text-xs text-zinc-400">
+            👥 <b className="tabular-nums text-zinc-200">{fmt(completaram)}</b> ya completaron este mundo
+          </p>
+        )}
+
+        {bloqueada && <Contagem aula={aula} offset={offset} />}
 
         {expandida && !bloqueada && (
           <div className="space-y-4 border-t-4 border-black bg-[#181818] p-4">
-            <EtapaPalavra aula={aula} api={api} aoAtualizar={aoAtualizar} />
-            <EtapaPergunta aula={aula} api={api} aoAtualizar={aoAtualizar} />
-            <EtapaAviso aula={aula} api={api} aoAtualizar={aoAtualizar} />
+            <div className={etapaFaltando === 1 ? "jr-destaque" : ""}><EtapaPalavra aula={aula} api={api} aoAtualizar={aoAtualizar} /></div>
+            <div className={etapaFaltando === 2 ? "jr-destaque" : ""}><EtapaPergunta aula={aula} api={api} aoAtualizar={aoAtualizar} /></div>
+            <div className={etapaFaltando === 3 ? "jr-destaque" : ""}><EtapaAviso aula={aula} api={api} aoAtualizar={aoAtualizar} /></div>
           </div>
         )}
       </div>
@@ -523,7 +564,8 @@ function Fase({
   )
 }
 
-function Contagem({ alvo, offset }: { alvo: string; offset: number }) {
+function Contagem({ aula, offset }: { aula: Aula; offset: number }) {
+  const alvo = aula.libera_em
   const [agora, setAgora] = useState(() => Date.now() + offset)
   useEffect(() => {
     const t = setInterval(() => setAgora(Date.now() + offset), 1000)
@@ -548,6 +590,42 @@ function Contagem({ alvo, offset }: { alvo: string; offset: number }) {
         {d > 0 && <>{d}D </>}
         {dois(h)}:{dois(m)}:{dois(seg)}
       </p>
+      <Calendario aula={aula} />
+    </div>
+  )
+}
+
+/* Lembrete na agenda: Google Agenda (link) e iPhone/Outlook (arquivo .ics). Duração estimada: 1h30. */
+function Calendario({ aula }: { aula: Aula }) {
+  const ini = new Date(aula.libera_em)
+  const fim = new Date(ini.getTime() + 90 * 60_000)
+  const z = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "")
+  const titulo = `La Semana del Inversionista · ${aula.titulo}`
+  const detalhe = `Clase en vivo. Entrá a tu tablero para sumar puntos: ${LINK_JORNADA}`
+  const google = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(titulo)}&dates=${z(ini)}/${z(fim)}&details=${encodeURIComponent(detalhe)}`
+  const baixarIcs = () => {
+    const ics = [
+      "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//La Semana del Inversionista//Jornada//ES", "BEGIN:VEVENT",
+      `UID:jornada-clase-${aula.aula}@metodoconsistente.com`, `DTSTAMP:${z(new Date())}`, `DTSTART:${z(ini)}`, `DTEND:${z(fim)}`,
+      `SUMMARY:${titulo}`, `DESCRIPTION:${detalhe}`, `URL:${LINK_JORNADA}`,
+      "BEGIN:VALARM", "TRIGGER:-PT15M", "ACTION:DISPLAY", `DESCRIPTION:${titulo}`, "END:VALARM",
+      "END:VEVENT", "END:VCALENDAR",
+    ].join("\r\n")
+    const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }))
+    const a = document.createElement("a")
+    a.href = url
+    a.download = `clase-${aula.aula}.ics`
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 2000)
+  }
+  return (
+    <div className="mt-3 grid grid-cols-2 gap-2">
+      <a href={google} target="_blank" rel="noopener noreferrer" className="font-pixel border-2 border-[#3a3a3a] bg-black px-2 py-2.5 text-[8px] leading-4 text-zinc-200 hover:border-[#00D084]">
+        📅 GOOGLE CALENDAR
+      </a>
+      <button onClick={baixarIcs} className="font-pixel border-2 border-[#3a3a3a] bg-black px-2 py-2.5 text-[8px] leading-4 text-zinc-200 hover:border-[#00D084]">
+        📅 IPHONE / OUTLOOK
+      </button>
     </div>
   )
 }
@@ -768,6 +846,7 @@ function Celebrar({ c, fechar }: { c: Celebracao; fechar: () => void }) {
             <span className="text-zinc-500">/{c.total}</span>
           </p>
           <p className="font-pixel mt-1 text-[8px] text-zinc-400">PUNTAJE FINAL</p>
+          {c.pontos >= c.total && <p className="mt-4 text-sm font-semibold text-[#00D084]">¡Desbloqueaste el premio final!</p>}
         </div>
       )}
     </div>
@@ -835,5 +914,10 @@ const CSS = `
 .jr-confete{position:fixed;top:0;width:8px;height:8px;animation:jr-cair linear both;pointer-events:none}
 @keyframes jr-brilho{0%,100%{box-shadow:0 0 0 0 #FFC83D55}50%{box-shadow:0 0 28px 6px #FFC83D88}}
 .jr-brilho{animation:jr-brilho 2s ease-in-out infinite}
-@media (prefers-reduced-motion:reduce){.jr-flutuar,.jr-girar,.jr-girar-rapido,.jr-piscar,.jr-piscar-suave,.jr-brilho,.jr-confete{animation:none}.jr-confete{display:none}}
+@keyframes jr-pulsar{0%,100%{box-shadow:0 0 0 0 #FFC83D00}50%{box-shadow:0 0 0 4px #FFC83DAA}}
+.jr-pulsar{animation:jr-pulsar 1.2s ease-in-out infinite}
+@keyframes jr-pulsar-fundo{0%,100%{background:#2a1d0a}50%{background:#3d2a0c}}
+.jr-pulsar-fundo{animation:jr-pulsar-fundo 1.6s ease-in-out infinite}
+.jr-destaque{outline:3px solid #FFC83D;outline-offset:3px;animation:jr-pulsar 1.2s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.jr-pulsar,.jr-pulsar-fundo,.jr-destaque{animation:none}.jr-flutuar,.jr-girar,.jr-girar-rapido,.jr-piscar,.jr-piscar-suave,.jr-brilho,.jr-confete{animation:none}.jr-confete{display:none}}
 `
