@@ -8,6 +8,7 @@ export type Aula = {
   libera_em: string
   fecha_em: string | null
   pergunta_fecha_em?: string | null
+  aviso_fecha_em?: string | null
   estado: "bloqueada" | "aberta" | "fechada"
   pergunta: string | null
   opcoes: string[]

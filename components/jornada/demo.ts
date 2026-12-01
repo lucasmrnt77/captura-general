@@ -19,6 +19,9 @@ export function criarDemo(): Api {
     { titulo: "Clase 3", libera: agora + 50 * h, fecha: agora + 74 * h, palavra: "", pergunta: null, opcoes: [], correta: 0, link: null, rotulo: "ACTIVAR NOTIFICACION DE LA CLASE 4" },
     { titulo: "Clase 4", libera: agora + 74 * h, fecha: agora + 140 * h, palavra: "", pergunta: null, opcoes: [], correta: 0, link: null, rotulo: "ABRIR EL TESORO" },
   ]
+  // Prazos da aula 1 na demo: pergunta 25 min, aviso 40 min. Nas outras: pergunta 2 h depois do início; aviso 19:30 do dia da próxima (aqui: 30 min antes).
+  const prazoPergunta = (i: number) => (i === 0 ? agora + 25 * 60_000 : conteudo[i].libera + 2 * h)
+  const prazoAviso = (i: number) => (i === 0 ? agora + 40 * 60_000 : i < 3 ? conteudo[i + 1].libera - 30 * 60_000 : null)
   const feito: Record<string, { ponto: boolean; resposta: string }> = {}
   let logado = false
   let nome: string | null = null
@@ -37,7 +40,8 @@ export function criarDemo(): Api {
         titulo: c.titulo,
         libera_em: new Date(c.libera).toISOString(),
         fecha_em: new Date(c.fecha).toISOString(),
-        pergunta_fecha_em: new Date(i === 0 ? agora + 25 * 60_000 : c.libera + 2 * h).toISOString(),
+        pergunta_fecha_em: new Date(prazoPergunta(i)).toISOString(),
+        aviso_fecha_em: prazoAviso(i) ? new Date(prazoAviso(i)!).toISOString() : null,
         estado: !liberada ? "bloqueada" : fechada ? "fechada" : "aberta",
         pergunta: liberada ? c.pergunta : null,
         opcoes: liberada ? c.opcoes : [],
@@ -45,7 +49,8 @@ export function criarDemo(): Api {
         rotulo_etapa3: c.rotulo,
         etapas: [1, 2, 3].map((e) => {
           const f = feito[`${i + 1}-${e}`]
-          const status: StatusEtapa = f ? (f.ponto ? "ganho" : "perdido") : fechada ? "perdido" : "pendente"
+          const venceu = (e === 2 && t >= prazoPergunta(i)) || (e === 3 && prazoAviso(i) !== null && t >= prazoAviso(i)!)
+          const status: StatusEtapa = f ? (f.ponto ? "ganho" : "perdido") : fechada || venceu ? "perdido" : "pendente"
           return { etapa: e, status, resposta: e === 2 && f ? f.resposta : null }
         }),
       }
@@ -86,7 +91,9 @@ export function criarDemo(): Api {
         const chave = `${aula}-${etapa}`
         let ponto = true
         if (etapa === 1 && norm(String(b.valor ?? "")) !== norm(c.palavra)) return { ok: false, erro: "tente_de_novo" }
-        if (etapa === 2 && Date.now() >= (aula === 1 ? agora + 25 * 60_000 : c.libera + 2 * h)) return { ...montar(), ok: false, erro: "pergunta_encerrada" }
+        if (etapa === 2 && Date.now() >= prazoPergunta(aula - 1)) return { ...montar(), ok: false, erro: "pergunta_encerrada" }
+        const pa = prazoAviso(aula - 1)
+        if (etapa === 3 && pa !== null && Date.now() >= pa) return { ...montar(), ok: false, erro: "aviso_encerrado" }
         if (etapa === 2) ponto = Number(b.valor) === c.correta
         const novo = !feito[chave]
         if (novo) feito[chave] = { ponto, resposta: String(b.valor ?? "") }

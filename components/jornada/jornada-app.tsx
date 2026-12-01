@@ -75,8 +75,10 @@ const pontosDa = (a: Aula) => a.etapas.filter((e) => e.status === "ganho").lengt
 const dois = (n: number) => String(Math.max(0, n)).padStart(2, "0")
 const relogio = (ms: number) => {
   const s = Math.floor(ms / 1000)
-  const h = Math.floor(s / 3600)
-  return h > 0 ? `${dois(h)}:${dois(Math.floor((s % 3600) / 60))}:${dois(s % 60)}` : `${dois(Math.floor(s / 60))}:${dois(s % 60)}`
+  const d = Math.floor(s / 86400)
+  const h = Math.floor((s % 86400) / 3600)
+  const hms = `${dois(h)}:${dois(Math.floor((s % 3600) / 60))}:${dois(s % 60)}`
+  return d > 0 ? `${d}D ${hms}` : h > 0 ? hms : `${dois(Math.floor(s / 60))}:${dois(s % 60)}`
 }
 const MIN_SOCIAL = 30 // abaixo disso o contador não aparece (número baixo não convence)
 const fmt = (n: number) => n.toLocaleString("es-AR")
@@ -583,7 +585,7 @@ function Fase({
           <div className="space-y-4 border-t-4 border-black bg-[#181818] p-4">
             <div className={etapaFaltando === 1 ? "jr-destaque" : ""}><EtapaPalavra aula={aula} api={api} aoAtualizar={aoAtualizar} /></div>
             <div className={etapaFaltando === 2 ? "jr-destaque" : ""}><EtapaPergunta aula={aula} api={api} offset={offset} aoAtualizar={aoAtualizar} /></div>
-            <div className={etapaFaltando === 3 ? "jr-destaque" : ""}><EtapaAviso aula={aula} api={api} aoAtualizar={aoAtualizar} /></div>
+            <div className={etapaFaltando === 3 ? "jr-destaque" : ""}><EtapaAviso aula={aula} api={api} offset={offset} aoAtualizar={aoAtualizar} /></div>
           </div>
         )}
       </div>
@@ -679,7 +681,7 @@ function useEnvio(api: Api, aula: Aula, etapa: number, aoAtualizar: (e: Estado) 
     try {
       const r = await api.acao({ acao: "etapa", aula: aula.aula, etapa, valor })
       if (r.ok) aoAtualizar(r)
-      else if (r.erro === "pergunta_encerrada" && r.aulas) aoAtualizar({ ...r, ok: true, erro: undefined })
+      else if ((r.erro === "pergunta_encerrada" || r.erro === "aviso_encerrado") && r.aulas) aoAtualizar({ ...r, ok: true, erro: undefined })
       return r
     } catch {
       return { ok: false, erro: "indisponivel" } as Estado
@@ -688,6 +690,36 @@ function useEnvio(api: Api, aula: Aula, etapa: number, aoAtualizar: (e: Estado) 
     }
   }
   return { enviando, enviar }
+}
+
+/* Prazo de uma etapa (pergunta ao vivo / aviso da próxima live): conta até o limite e, quando zera, trava e recarrega o estado. */
+function usePrazo(limiteIso: string | null | undefined, st: StatusEtapa, offset: number, api: Api, aoAtualizar: (e: Estado) => void) {
+  const limite = limiteIso ? new Date(limiteIso).getTime() : null
+  const [agora, setAgora] = useState(() => Date.now() + offset)
+  useEffect(() => {
+    if (!limite || st !== "pendente") return
+    const t = setInterval(() => setAgora(Date.now() + offset), 1000)
+    return () => clearInterval(t)
+  }, [limite, st, offset])
+  const restante = limite ? Math.max(0, limite - agora) : null
+  const encerrou = restante === 0
+  const avisouFim = useRef(false)
+  useEffect(() => {
+    if (encerrou && st === "pendente" && !avisouFim.current) {
+      avisouFim.current = true
+      api.estado().then((e) => e.ok && aoAtualizar(e)).catch(() => {})
+    }
+  }, [encerrou, st, api, aoAtualizar])
+  return { restante, encerrou }
+}
+
+function TerminaEm({ restante }: { restante: number }) {
+  return (
+    <div className="mb-3 flex items-center justify-between border-2 border-[#FF5A5A] bg-[#2a1010] px-3 py-2">
+      <span className="font-pixel text-[8px] text-[#FF8A8A]">TERMINA EN:</span>
+      <span className="font-pixel text-sm text-[#FF5A5A] tabular-nums">{relogio(restante)}</span>
+    </div>
+  )
 }
 
 function EtapaPalavra({ aula, api, aoAtualizar }: { aula: Aula; api: Api; aoAtualizar: (e: Estado) => void }) {
@@ -741,23 +773,9 @@ function EtapaPergunta({ aula, api, offset, aoAtualizar }: { aula: Aula; api: Ap
   const respondida = aula.etapas[1].resposta
   const { enviando, enviar } = useEnvio(api, aula, 2, aoAtualizar)
   const [escolha, setEscolha] = useState<number | null>(null)
+  const [erroEnvio, setErroEnvio] = useState("")
   // Pergunta só ao vivo: cronômetro vermelho até pergunta_fecha_em; depois trava (replay não responde)
-  const limite = aula.pergunta_fecha_em ? new Date(aula.pergunta_fecha_em).getTime() : null
-  const [agora, setAgora] = useState(() => Date.now() + offset)
-  useEffect(() => {
-    if (!limite || st !== "pendente") return
-    const t = setInterval(() => setAgora(Date.now() + offset), 1000)
-    return () => clearInterval(t)
-  }, [limite, st, offset])
-  const restante = limite ? Math.max(0, limite - agora) : null
-  const encerrou = restante === 0
-  const avisouFim = useRef(false)
-  useEffect(() => {
-    if (encerrou && st === "pendente" && !avisouFim.current) {
-      avisouFim.current = true
-      api.estado().then((e) => e.ok && aoAtualizar(e)).catch(() => {})
-    }
-  }, [encerrou, st, api, aoAtualizar])
+  const { restante, encerrou } = usePrazo(aula.pergunta_fecha_em, st, offset, api, aoAtualizar)
   const fechada = aula.estado === "fechada" || encerrou
   const letras = ["A", "B", "C", "D", "E"]
   return (
@@ -766,12 +784,7 @@ function EtapaPergunta({ aula, api, offset, aoAtualizar }: { aula: Aula; api: Ap
         <p className="text-sm text-zinc-400">El desafío aparece cuando empieza la clase.</p>
       ) : (
         <>
-          {st === "pendente" && restante !== null && !encerrou && (
-            <div className="mb-3 flex items-center justify-between border-2 border-[#FF5A5A] bg-[#2a1010] px-3 py-2">
-              <span className="font-pixel text-[8px] text-[#FF8A8A]">TERMINA EN:</span>
-              <span className="font-pixel text-sm text-[#FF5A5A] tabular-nums">{relogio(restante)}</span>
-            </div>
-          )}
+          {st === "pendente" && restante !== null && !encerrou && <TerminaEm restante={restante} />}
           <p className="text-[15px] font-semibold leading-snug text-white">{aula.pergunta}</p>
           <div className="mt-3 space-y-2">
             {aula.opcoes.map((op, i) => {
@@ -781,10 +794,11 @@ function EtapaPergunta({ aula, api, offset, aoAtualizar }: { aula: Aula; api: Ap
                 <button
                   key={i}
                   disabled={travada || enviando}
-                  onClick={async () => {
+                  onClick={() => {
+                    // Só seleciona; a resposta vai no botão ENVIAR (evita toque sem querer contar como erro)
                     setEscolha(i)
+                    setErroEnvio("")
                     if (!mudoGlobal()) SOM.toque()
-                    await enviar(String(i))
                   }}
                   className={`flex w-full items-start gap-3 border-2 p-3 text-left text-sm transition-colors ${
                     marcada ? "border-[#00D084] bg-[#0f2a20] text-white" : "border-[#333] bg-black text-zinc-200 hover:border-[#00D084]"
@@ -796,6 +810,23 @@ function EtapaPergunta({ aula, api, offset, aoAtualizar }: { aula: Aula; api: Ap
               )
             })}
           </div>
+          {st === "pendente" && !fechada && (
+            <>
+              <button
+                disabled={escolha === null || enviando}
+                onClick={async () => {
+                  if (escolha === null) return
+                  const r = await enviar(String(escolha))
+                  if (!r.ok && r.erro !== "pergunta_encerrada") setErroEnvio("No pudimos registrar ahora. Probá de nuevo.")
+                }}
+                className="font-pixel mt-3 flex h-12 w-full items-center justify-center border-4 border-black bg-[#00D084] text-[10px] text-black shadow-[3px_3px_0_#000] active:translate-y-0.5 disabled:bg-[#2a2a2a] disabled:text-zinc-500"
+              >
+                {enviando ? "…" : "ENVIAR RESPUESTA"}
+              </button>
+              <p className="mt-2 text-xs text-zinc-500">{escolha === null ? "Elegí una opción y tocá enviar. Tenés una sola oportunidad." : "Revisá tu opción: una vez enviada no se puede cambiar."}</p>
+              {erroEnvio && <p className="mt-2 text-sm text-[#FFC83D]">{erroEnvio}</p>}
+            </>
+          )}
           {st !== "pendente" && respondida != null && <p className="mt-3 text-sm text-zinc-300">¡Respuesta registrada! Seguí con el próximo paso.</p>}
           {respondida == null && (encerrou || st === "perdido") && <p className="mt-3 text-sm text-zinc-400">El desafío estuvo disponible durante la clase en vivo.</p>}
         </>
@@ -804,14 +835,22 @@ function EtapaPergunta({ aula, api, offset, aoAtualizar }: { aula: Aula; api: Ap
   )
 }
 
-function EtapaAviso({ aula, api, aoAtualizar }: { aula: Aula; api: Api; aoAtualizar: (e: Estado) => void }) {
+function EtapaAviso({ aula, api, offset, aoAtualizar }: { aula: Aula; api: Api; offset: number; aoAtualizar: (e: Estado) => void }) {
   const st = aula.etapas[2].status
   const { enviando, enviar } = useEnvio(api, aula, 3, aoAtualizar)
   const final = aula.aula === 4
   const rotulo = aula.rotulo_etapa3 ?? (final ? "ABRIR EL TESORO" : "ACTIVAR NOTIFICACION")
-  const fechada = aula.estado === "fechada"
+  // Aviso só antes da próxima live: até aviso_fecha_em (19:30 do dia). Depois não suma o ponto.
+  const { restante, encerrou } = usePrazo(aula.aviso_fecha_em, st, offset, api, aoAtualizar)
+  const fechada = aula.estado === "fechada" || encerrou
+  const perdeuPrazo = st === "perdido" || (st === "pendente" && encerrou)
   return (
     <CaixaEtapa n={3} titulo={final ? "EL TESORO FINAL" : "AVISO DE LA PROXIMA CLASE"} status={st}>
+      {st === "pendente" && restante !== null && !encerrou && aula.link_etapa3 && <TerminaEm restante={restante} />}
+      {perdeuPrazo && !final ? (
+        <p className="text-sm text-zinc-400">El aviso se podía activar hasta antes de que empiece la próxima clase.</p>
+      ) : (
+      <>
       <p className="text-sm text-zinc-300">
         {final
           ? "Tocá el botón para abrir el tesoro final de la jornada."
@@ -832,6 +871,8 @@ function EtapaAviso({ aula, api, aoAtualizar }: { aula: Aula; api: Api; aoAtuali
         </a>
       ) : (
         <p className="font-pixel mt-3 border-2 border-dashed border-[#3a3a3a] p-3 text-center text-[8px] leading-4 text-zinc-500">DISPONIBLE PRONTO</p>
+      )}
+      </>
       )}
     </CaixaEtapa>
   )
