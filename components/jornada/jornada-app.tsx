@@ -69,7 +69,7 @@ const ROTULOS_ETAPA: { sprite: Sprite; nome: string }[] = [
   { sprite: "bloco", nome: "DESAFIO" },
   { sprite: "sino", nome: "AVISO" },
 ]
-const tomDo = (s: StatusEtapa): Tom => (s === "ganho" ? "cor" : s === "perdido" ? "vermelho" : "cinza")
+const tomDo = (s: StatusEtapa): Tom => (s === "ganho" ? "verde" : s === "perdido" ? "vermelho" : "cinza")
 const faseFeita = (a: Aula) => a.etapas.every((e) => e.status !== "pendente")
 const pontosDa = (a: Aula) => a.etapas.filter((e) => e.status === "ganho").length
 const dois = (n: number) => String(Math.max(0, n)).padStart(2, "0")
@@ -122,7 +122,7 @@ export function JornadaApp() {
     if (e.agora) setOffset(new Date(e.agora).getTime() - Date.now())
     if (e.telefone) salvarLogin(e.telefone, e.nome)
     setEstado(e)
-    setTela(e.precisa_perfil ? "perfil" : "painel")
+    setTela("painel") // idade/gênero não são mais pedidos: só nombre + WhatsApp
   }, [])
 
   // começo: demo (?demo=1) ou cookie de login
@@ -191,7 +191,6 @@ export function JornadaApp() {
       </Fundo>
     )
   if (tela === "login") return <Fundo><Login api={api} aoEntrar={aplicar} /></Fundo>
-  if (tela === "perfil") return <Fundo><Perfil api={api} aoSalvar={aplicar} /></Fundo>
 
   return (
     <Fundo>
@@ -361,65 +360,6 @@ function Login({ api, aoEntrar }: { api: Api; aoEntrar: (e: Estado) => void }) {
   )
 }
 
-/* ═════════════════════════════════════════ PERFIL (não inscritos) ═════════════════════════════════════════ */
-function Perfil({ api, aoSalvar }: { api: Api; aoSalvar: (e: Estado) => void }) {
-  const [edad, setEdad] = useState("")
-  const [genero, setGenero] = useState("")
-  const [erro, setErro] = useState("")
-  const [enviando, setEnviando] = useState(false)
-  const salvar = async (ev: React.FormEvent) => {
-    ev.preventDefault()
-    if (!edad || !genero) {
-      setErro("Completá las dos opciones para seguir")
-      return
-    }
-    setEnviando(true)
-    try {
-      const r = await api.acao({ acao: "perfil", edad, genero })
-      if (r.ok) aoSalvar(r)
-      else setErro("No pudimos guardar. Probá de nuevo.")
-    } catch {
-      setErro("No pudimos guardar. Probá de nuevo.")
-    } finally {
-      setEnviando(false)
-    }
-  }
-  const sel = "mt-2 h-[52px] w-full border-2 border-[#3a3a3a] bg-[#101010] px-3 text-base text-white outline-none focus:border-[#00D084]"
-  return (
-    <div className="flex min-h-[100svh] flex-col items-center justify-center px-4 py-10">
-      <Pixel nome="estrela" tamanho={44} className="jr-flutuar" />
-      <h1 className="font-pixel mt-5 text-center text-sm leading-7 text-white">¡UN ULTIMO PASO!</h1>
-      <Caixa className="mt-6">
-        <form onSubmit={salvar} className="space-y-4">
-          <p className="text-center text-zinc-300">Contanos un poco de vos para armar tu tablero.</p>
-          <div>
-            <label htmlFor="jr-edad" className="text-sm font-semibold text-white">1. ¿Cuál es tu rango de edad?</label>
-            <select id="jr-edad" value={edad} onChange={(e) => setEdad(e.target.value)} className={sel}>
-              <option value="">Seleccionar opción</option>
-              <option value="menor_25">Menor de 25</option>
-              <option value="25_34">25 a 34 años</option>
-              <option value="35_44">35 a 44 años</option>
-              <option value="45_54">45 a 54 años</option>
-              <option value="55_64">55 a 64 años</option>
-              <option value="mayor_65">+65</option>
-            </select>
-          </div>
-          <div>
-            <label htmlFor="jr-genero" className="text-sm font-semibold text-white">2. ¿Cuál es tu sexo?</label>
-            <select id="jr-genero" value={genero} onChange={(e) => setGenero(e.target.value)} className={sel}>
-              <option value="">Seleccionar opción</option>
-              <option value="hombre">Hombre</option>
-              <option value="mujer">Mujer</option>
-            </select>
-          </div>
-          {erro && <p className="text-sm text-[#FFC83D]">{erro}</p>}
-          <BotaoArcade type="submit" disabled={enviando}>{enviando ? "GUARDANDO…" : "▶ CONTINUAR"}</BotaoArcade>
-        </form>
-      </Caixa>
-    </div>
-  )
-}
-
 /* ═════════════════════════════════════════ PAINEL ═════════════════════════════════════════ */
 function Painel({
   estado,
@@ -458,17 +398,17 @@ function Painel({
   return (
     <div className="mx-auto w-full max-w-xl pb-16">
       {/* HUD */}
-      <header className="sticky top-0 z-30 border-b-4 border-black bg-[#151515]/95 px-4 pb-3 pt-[calc(env(safe-area-inset-top,0px)+12px)] backdrop-blur">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <span id="jr-hud-moeda" className="inline-flex"><Pixel nome="moeda" tamanho={26} className="jr-girar" /></span>
-            <div>
-              <p className="font-pixel text-[8px] tracking-widest text-zinc-400">CHANCES ACUMULADAS</p>
-              <p id="jr-hud-pontos" data-pontos={pontos} className="font-pixel origin-left text-lg text-[#00D084] tabular-nums">
-                {dois(pontos)}
-                <span className="text-zinc-500">/{total}</span>
-              </p>
-            </div>
+      <header className="sticky top-0 z-30 border-b-4 border-black bg-[#151515]/95 px-4 pb-3 pt-[env(safe-area-inset-top,0px)] backdrop-blur">
+        {/* ações das outras pessoas, fixas no topo */}
+        <Letreiro eventos={social?.eventos} offset={offset} />
+        <div className="mt-3 flex items-start justify-between gap-3">
+          <div>
+            <p className="font-pixel text-[8px] tracking-widest text-[#00D084]">CHANCES ACUMULADAS</p>
+            <p id="jr-hud-pontos" data-pontos={pontos} className="font-pixel w-fit origin-left text-xl text-[#00D084] tabular-nums">
+              {dois(pontos)}
+            </p>
+            <p className="font-pixel mt-2.5 text-[8px] tracking-widest text-zinc-400">CHANCES POR GANAR</p>
+            <p className="font-pixel text-sm text-white tabular-nums">{total}</p>
           </div>
           <div className="flex min-w-0 flex-col items-end">
             <button
@@ -503,22 +443,13 @@ function Painel({
 
       <div className="px-4 pt-6">
         {estado.nome && <p className="text-center text-xl font-bold text-white">¡Hola, {estado.nome.split(" ")[0]}! 👋</p>}
-        <p className={`text-center text-sm text-zinc-400 ${estado.nome ? "mt-1" : ""}`}>3 chances por clase · completá los pasos de cada clase</p>
-        <Letreiro eventos={social?.eventos} offset={offset} />
+        <p className={`mx-auto max-w-md text-center text-2xl font-extrabold leading-tight text-white sm:text-3xl ${estado.nome ? "mt-2" : ""}`}>
+          Acumulá chances para el sorteo de la cuenta con 25.000 USD
+        </p>
         <Posicao estado={estado} irPara={irPara} />
         <AvisoPerda aulas={aulas} offset={offset} irPara={irPara} />
-        <a href="#tesoro" className="mx-auto mt-3 flex w-fit items-center gap-2 border-2 border-dashed border-[#FFC83D]/60 px-3 py-2 text-sm text-zinc-200 hover:border-[#FFC83D]">
-          <Pixel nome="bau" tamanho={22} />
-          <span>
-            <b className="text-[#FFC83D]">Tesoro final:</b> Acumulá chances para el sorteo de la cuenta con 25.000 USD
-          </span>
-        </a>
 
-        {/* largada */}
-        <div className="jr-xadrez mx-auto mt-6 h-4 w-40 border-2 border-black" />
-        <p className="font-pixel mt-2 text-center text-[8px] text-zinc-500">LARGADA</p>
-
-        <div className="relative mt-2">
+        <div className="relative mt-4">
           <div className="jr-pista absolute bottom-0 left-1/2 top-0 w-3 -translate-x-1/2" aria-hidden="true" />
           {aulas.map((a) => (
             <Fase
@@ -535,9 +466,9 @@ function Painel({
           {/* tesouro */}
           <div id="tesoro" className="relative z-10 mt-8 flex scroll-mt-28 flex-col items-center">
             <div className={`border-4 border-black p-4 ${tesouroAberto ? "bg-[#2b2210] jr-brilho" : "bg-[#1b1b1b]"}`}>
-              <Pixel nome={tesouroAberto ? "bauAberto" : "bau"} tom={tesouroAberto || jornadaFeita ? "cor" : "cinza"} tamanho={92} className={tesouroAberto ? "jr-flutuar" : ""} />
+              <Pixel nome="trofeu" tom={tesouroAberto || jornadaFeita ? "cor" : "cinza"} tamanho={92} className={tesouroAberto ? "jr-flutuar" : ""} />
             </div>
-            <p className={`font-pixel mt-3 text-xs ${tesouroAberto ? "text-[#FFC83D]" : "text-zinc-500"}`}>{tesouroAberto ? "¡TESORO ABIERTO!" : "EL TESORO"}</p>
+            <p className={`font-pixel mt-3 text-xs ${tesouroAberto ? "text-[#FFC83D]" : "text-zinc-500"}`}>{tesouroAberto ? "¡PREMIO DESBLOQUEADO!" : "EL PREMIO"}</p>
             <p className="mt-1 text-center text-sm text-zinc-400">
               {jornadaFeita ? `Terminaste con ${pontos} de ${total} chances acumuladas.` : "Te espera al final de la clase 4."}
             </p>
@@ -689,7 +620,7 @@ function Letreiro({ eventos, offset }: { eventos?: Evento[]; offset: number }) {
       </span>
     ))
   return (
-    <div className="jr-letreiro -mx-4 mt-4 overflow-hidden border-y-2 border-black bg-black/50 py-2" aria-label="Actividad reciente">
+    <div className="jr-letreiro -mx-4 overflow-hidden border-b-2 border-black bg-black/60 py-2" aria-label="Actividad reciente">
       <div className="jr-faixa" style={{ animationDuration: `${itens.length * 5}s` }}>
         {lista(false)}
         {lista(true)}
@@ -698,23 +629,22 @@ function Letreiro({ eventos, offset }: { eventos?: Evento[]; offset: number }) {
   )
 }
 
-/* Moeda voando do centro até o placar do HUD (depois do "+1 CHANCE"). */
+/* "+1" verde voando do centro até o placar do HUD (depois do "+1 CHANCE"). */
 function voarMoeda(mudo: boolean) {
   try {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
-    const alvo = document.getElementById("jr-hud-moeda")
-    const svg = alvo?.querySelector("svg")
-    if (!alvo || !svg) return
+    const alvo = document.getElementById("jr-hud-pontos")
+    if (!alvo) return
     const r = alvo.getBoundingClientRect()
-    const w = r.width
+    const w = 44
     const x0 = window.innerWidth / 2 - w / 2
     const y0 = window.innerHeight / 2 - w / 2
     const x1 = r.left
-    const y1 = r.top
+    const y1 = r.top - 6
     for (let i = 0; i < 3; i++) {
       const el = document.createElement("div")
-      el.style.cssText = `position:fixed;left:0;top:0;width:${w}px;height:${r.height}px;z-index:60;pointer-events:none`
-      el.appendChild(svg.cloneNode(true))
+      el.textContent = "+1"
+      el.style.cssText = `position:fixed;left:0;top:0;width:${w}px;z-index:60;pointer-events:none;font-family:var(--font-pixel),monospace;font-size:20px;line-height:1;color:#00D084;text-shadow:3px 3px 0 #000`
       document.body.appendChild(el)
       const desvio = (i - 1) * 50
       const anim = el.animate(
@@ -776,6 +706,11 @@ function Fase({
           </div>
           <div className="min-w-0 flex-1">
             <p className="font-pixel text-[10px] leading-5 text-white">CHANCES DE LA CLASE {aula.aula}</p>
+            {!bloqueada && (
+              <p className="mt-1 text-xs text-zinc-400">
+                Obtuviste el <b className={pts === 3 ? "text-[#00D084]" : "text-white"}>{Math.round((pts / 3) * 100)}%</b> de los puntos
+              </p>
+            )}
           </div>
           <span className={`font-pixel shrink-0 px-2 py-1.5 text-[8px] ${corSelo}`}>{selo}</span>
         </button>
@@ -787,10 +722,10 @@ function Fase({
             const sprite: Sprite = aula.aula === 4 && i === 2 ? "bau" : r.sprite
             return (
               <div key={r.nome} className="flex flex-col items-center gap-1.5">
-                <div className={`border-2 p-1.5 ${etapaFaltando === i + 1 ? "jr-pulsar " : ""}${st === "ganho" ? "border-[#FFC83D] bg-[#2b2210]" : st === "perdido" ? "border-[#FF5A5A] bg-[#2a1414]" : "border-[#333] bg-[#181818]"}`}>
+                <div className={`border-2 p-1.5 ${etapaFaltando === i + 1 ? "jr-pulsar " : ""}${st === "ganho" ? "border-[#00D084] bg-[#0f2a20]" : st === "perdido" ? "border-[#FF5A5A] bg-[#2a1414]" : "border-[#333] bg-[#181818]"}`}>
                   <Pixel nome={sprite} tom={bloqueada ? "cinza" : tomDo(st)} tamanho={30} />
                 </div>
-                <span className={`font-pixel text-center text-[7px] leading-[10px] ${st === "ganho" ? "text-[#FFC83D]" : st === "perdido" ? "text-[#FF5A5A]" : "text-zinc-500"}`}>
+                <span className={`font-pixel text-center text-[7px] leading-[10px] ${st === "ganho" ? "text-[#00D084]" : st === "perdido" ? "text-[#FF5A5A]" : "text-zinc-500"}`}>
                   {aula.aula === 4 && i === 2 ? "TESORO" : r.nome}
                 </span>
               </div>
@@ -898,13 +833,13 @@ function Calendario({ aula }: { aula: Aula }) {
 
 /* ───────────────────────── etapas ───────────────────────── */
 function CaixaEtapa({ n, titulo, status, children }: { n: number; titulo: string; status: StatusEtapa; children: React.ReactNode }) {
-  const borda = status === "ganho" ? "border-[#FFC83D]" : status === "perdido" ? "border-[#FF5A5A]/70" : "border-[#3a3a3a]"
+  const borda = status === "ganho" ? "border-[#00D084]" : status === "perdido" ? "border-[#FF5A5A]/70" : "border-[#3a3a3a]"
   return (
     <div className={`border-2 ${borda} bg-[#101010] p-4`}>
       <div className="flex items-center gap-2">
         <span className="font-pixel flex h-6 w-6 items-center justify-center bg-[#3D8BFF] text-[9px] text-white">{n}</span>
         <p className="font-pixel text-[9px] leading-4 text-white">{titulo}</p>
-        {status === "ganho" && <span className="font-pixel ml-auto text-[8px] text-[#FFC83D]">+1</span>}
+        {status === "ganho" && <span className="font-pixel ml-auto text-[8px] text-[#00D084]">+1</span>}
       </div>
       <div className="mt-3">{children}</div>
     </div>
@@ -1146,8 +1081,8 @@ function Celebrar({ c, fechar }: { c: Celebracao; fechar: () => void }) {
       ))}
       {c.tipo === "punto" && (
         <div className="jr-pop flex flex-col items-center">
-          <Pixel nome="moeda" tamanho={96} className="jr-girar-rapido" />
-          <p className="font-pixel jr-subir mt-5 text-2xl text-[#FFC83D] [text-shadow:4px_4px_0_#000]">+1 CHANCE</p>
+          <p className="font-pixel text-7xl text-[#00D084] [text-shadow:6px_6px_0_#000]">+1</p>
+          <p className="font-pixel jr-subir mt-5 text-base text-white [text-shadow:3px_3px_0_#000]">CHANCE</p>
         </div>
       )}
       {c.tipo === "fase" && (
