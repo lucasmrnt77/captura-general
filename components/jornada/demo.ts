@@ -80,6 +80,11 @@ export function criarDemo(): Api {
         logado = false
         return { ok: true }
       }
+      // demo: números terminados em 11 "já jogaram" (nome preenchido e travado)
+      if (b.acao === "consultar") {
+        const ja = String(b.telefono ?? "").endsWith("11")
+        return { ok: true, existe: ja, nome: ja ? "Lucas" : null } as unknown as Estado
+      }
       if (b.acao === "entrar") {
         logado = true
         nome = String(b.nombre ?? "") || null

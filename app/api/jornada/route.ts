@@ -68,6 +68,14 @@ export async function POST(req: Request) {
 
   if (acao === "salir") return responder({ ok: true }, null, true)
 
+  // Login: o número já jogou? Devolve só o primeiro nome (para preencher e travar o campo). Não cria conta nem cookie.
+  if (acao === "consultar") {
+    const tel = String(b.telefono ?? "").replace(/\D/g, "")
+    if (!/^\d{10,15}$/.test(tel)) return responder({ ok: false, erro: "telefone_invalido" })
+    const r = await painel({ acao: "consultar", telefono: tel })
+    return responder({ ok: !!r.ok, existe: !!r.existe, nome: typeof r.nome === "string" ? r.nome : null })
+  }
+
   if (acao === "entrar") {
     const tel = String(b.telefono ?? "").replace(/\D/g, "")
     if (!/^\d{10,15}$/.test(tel)) return responder({ ok: false, erro: "telefone_invalido" })

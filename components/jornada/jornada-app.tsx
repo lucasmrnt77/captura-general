@@ -232,6 +232,40 @@ function Login({ api, aoEntrar }: { api: Api; aoEntrar: (e: Estado) => void }) {
   const [nome, setNome] = useState("")
   const [erro, setErro] = useState("")
   const [enviando, setEnviando] = useState(false)
+  // Número que já jogou: nome vem preenchido e fica travado (o servidor também não deixa trocar)
+  const [travado, setTravado] = useState(false)
+
+  useEffect(() => {
+    const tel = telefoneComPais(numero, { nome: pais.name, ddi: pais.dial })
+    if (!telefoneValido(tel)) {
+      if (travado) {
+        setTravado(false)
+        setNome("")
+      }
+      return
+    }
+    let vivo = true
+    const t = setTimeout(async () => {
+      try {
+        const r = (await api.acao({ acao: "consultar", telefono: tel })) as Estado & { existe?: boolean }
+        if (!vivo) return
+        if (r.ok && r.existe) {
+          setNome(r.nome || "")
+          setTravado(!!r.nome)
+        } else if (travado) {
+          setTravado(false)
+          setNome("")
+        }
+      } catch {
+        /* sem consulta: segue com o campo livre */
+      }
+    }, 400)
+    return () => {
+      vivo = false
+      clearTimeout(t)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [numero, pais])
 
   useEffect(() => {
     fetch("/api/get-country")
@@ -269,40 +303,18 @@ function Login({ api, aoEntrar }: { api: Api; aoEntrar: (e: Estado) => void }) {
 
   return (
     <div className="flex min-h-[100svh] flex-col items-center justify-center px-4 py-10">
-      <div className="mb-6 flex items-end gap-3">
-        <Pixel nome="moeda" tamanho={34} className="jr-flutuar" />
-        <Pixel nome="trofeu" tamanho={44} className="jr-flutuar [animation-delay:.3s]" />
-        <Pixel nome="bau" tamanho={46} className="jr-flutuar [animation-delay:.6s]" />
-      </div>
-      <h1 className="font-pixel text-center text-[15px] leading-7 text-white sm:text-xl sm:leading-9">
-        ACUMULA TUS
-        <br />
-        <span className="text-[#00D084]">CHANCES</span>
+      <h1 className="font-pixel max-w-lg text-center text-[19px] leading-9 text-white sm:text-[26px] sm:leading-[46px]">
+        ACUMULA <span className="text-[#00D084]">CHANCES</span> PARA EL SORTEO DE LA CUENTA DE{" "}
+        <span className="text-[#00D084]">25.000 USD</span>
       </h1>
-      <p className="mt-3 text-center text-sm text-zinc-300">Sorteo de la cuenta con <b className="text-[#FFC83D]">25.000 USD</b></p>
-      <p className="font-pixel jr-piscar mt-5 text-[10px] text-[#FFC83D]">PRESS START</p>
 
       <Caixa className="mt-8">
         <form onSubmit={entrar}>
           <p className="block text-center text-[15px] text-zinc-200">
             Ingresá tu <b>WhatsApp</b> y <b>nombre</b> para acumular tus chances en el <b>sorteo</b>.
           </p>
-          <label htmlFor="jr-nome" className="sr-only">Nombre</label>
-          <input
-            id="jr-nome"
-            type="text"
-            autoComplete="given-name"
-            value={nome}
-            maxLength={80}
-            onChange={(e) => {
-              setNome(e.target.value)
-              if (erro) setErro("")
-            }}
-            placeholder="Tu nombre"
-            className="mt-5 h-[52px] w-full border-2 border-[#3a3a3a] bg-[#101010] px-3 text-base text-white outline-none placeholder:text-zinc-600 focus:border-[#00D084]"
-          />
           <label htmlFor="jr-tel" className="sr-only">WhatsApp</label>
-          <div className="mt-3 flex gap-2">
+          <div className="mt-5 flex gap-2">
             <div className="relative shrink-0">
               <button
                 type="button"
@@ -350,6 +362,26 @@ function Login({ api, aoEntrar }: { api: Api; aoEntrar: (e: Estado) => void }) {
             />
           </div>
           <p className="mt-2 text-xs text-zinc-500">Ej. Argentina: 11 1111 1111 · Ej. Uruguay: 099 860 811</p>
+          <label htmlFor="jr-nome" className="sr-only">Nombre</label>
+          <input
+            id="jr-nome"
+            type="text"
+            autoComplete="given-name"
+            value={nome}
+            maxLength={80}
+            readOnly={travado}
+            aria-readonly={travado}
+            onChange={(e) => {
+              if (travado) return
+              setNome(e.target.value)
+              if (erro) setErro("")
+            }}
+            placeholder="Tu nombre"
+            className={`mt-3 h-[52px] w-full border-2 px-3 text-base outline-none placeholder:text-zinc-600 ${
+              travado ? "cursor-not-allowed border-[#00D084]/60 bg-[#0f2a20] text-zinc-200" : "border-[#3a3a3a] bg-[#101010] text-white focus:border-[#00D084]"
+            }`}
+          />
+          {travado && <p className="mt-2 text-xs text-[#00D084]">Ya jugaste con este número: entrás con tu cuenta.</p>}
           {erro && <p className="mt-2 text-sm text-[#FFC83D]">{erro}</p>}
           <BotaoArcade type="submit" disabled={enviando} className="mt-5">
             {enviando ? "CARGANDO…" : "▶ ENTRAR"}
