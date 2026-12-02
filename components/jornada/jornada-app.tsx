@@ -435,12 +435,12 @@ function Painel({
         <Letreiro eventos={social?.eventos} offset={offset} />
         <div className="mt-3 flex items-start justify-between gap-3">
           <div>
-            <p className="font-pixel text-[8px] tracking-widest text-[#00D084]">CHANCES ACUMULADAS</p>
-            <p id="jr-hud-pontos" data-pontos={pontos} className="font-pixel w-fit origin-left text-xl text-[#00D084] tabular-nums">
+            <p className="font-pixel text-[11px] leading-4 tracking-wide text-[#00D084]">CHANCES ACUMULADAS</p>
+            <p id="jr-hud-pontos" data-pontos={pontos} className="font-pixel mt-1.5 w-fit origin-left text-[32px] leading-none text-[#00D084] tabular-nums">
               {dois(pontos)}
             </p>
-            <p className="font-pixel mt-2.5 text-[8px] tracking-widest text-zinc-400">CHANCES POR GANAR</p>
-            <p className="font-pixel text-sm text-white tabular-nums">{total}</p>
+            <p className="font-pixel mt-3 text-[10px] leading-4 tracking-wide text-zinc-400">CHANCES POR GANAR</p>
+            <p className="font-pixel mt-1 text-xl leading-none text-white tabular-nums">{total}</p>
           </div>
           <div className="flex min-w-0 flex-col items-end">
             <button
@@ -476,7 +476,7 @@ function Painel({
       <div className="px-4 pt-6">
         {estado.nome && <p className="text-center text-xl font-bold text-white">¡Hola, {estado.nome.split(" ")[0]}! 👋</p>}
         <p className={`mx-auto max-w-md text-center text-2xl font-extrabold leading-tight text-white sm:text-3xl ${estado.nome ? "mt-2" : ""}`}>
-          Acumulá chances para el sorteo de la cuenta con 25.000 USD
+          Acumulá chances para el sorteo de la <span className="text-[#00D084]">cuenta con 25.000 USD</span>
         </p>
         <Posicao estado={estado} irPara={irPara} />
         <AvisoPerda aulas={aulas} offset={offset} irPara={irPara} />
@@ -530,22 +530,66 @@ function useAgora(offset: number, passo = 1000) {
 
 /* Faixa fixa no HUD: aula ao vivo agora ou contagem para a próxima. */
 function ProximaClase({ aulas, offset }: { aulas: Aula[]; offset: number }) {
-  const agora = useAgora(offset)
+  const agora = useAgora(offset, 30_000)
+  const fuso = useFuso()
   const ms = (s: string | null | undefined) => (s ? new Date(s).getTime() : NaN)
   const vivo = aulas.find((a) => a.pergunta && agora >= ms(a.libera_em) && agora < ms(a.pergunta_fecha_em))
-  if (vivo)
-    return (
-      <p className="font-pixel mt-2.5 text-center text-[8px] text-[#FF5A5A]">
-        <span className="jr-piscar">●</span> CLASE {vivo.aula} EN VIVO · RESPONDE EL DESAFIO
-      </p>
-    )
   const prox = aulas.find((a) => ms(a.libera_em) > agora)
-  if (!prox) return null
+  if (!vivo && !prox) return null
   return (
-    <p className="font-pixel mt-2.5 text-center text-[8px] text-zinc-400">
-      PROXIMA CLASE EN <span className="text-[#FFC83D] tabular-nums">{relogio(ms(prox.libera_em) - agora)}</span>
-    </p>
+    <>
+      {vivo && (
+        <p className="font-pixel mt-2.5 text-center text-[8px] text-[#FF5A5A]">
+          <span className="jr-piscar">●</span> CLASE {vivo.aula} EN VIVO · RESPONDE EL DESAFIO
+        </p>
+      )}
+      {prox && (
+        <p className="mt-2 text-center text-sm text-zinc-300">
+          Próxima clase: <b className="text-[#00D084]">{quandoAula(ms(prox.libera_em), agora, fuso)}</b>
+        </p>
+      )}
+    </>
   )
+}
+
+/* Fuso horário da pessoa pelo IP (cabeçalho da Vercel); sem ele, o do aparelho. */
+let fusoCache: Promise<string> | null = null
+function useFuso() {
+  const local = (() => {
+    try {
+      return Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Montevideo"
+    } catch {
+      return "America/Montevideo"
+    }
+  })()
+  const [fuso, setFuso] = useState(local)
+  useEffect(() => {
+    fusoCache ??= fetch("/api/get-country")
+      .then((r) => r.json())
+      .then((d) => (typeof d.timezone === "string" && d.timezone ? d.timezone : local))
+      .catch(() => local)
+    fusoCache.then((f) => {
+      try {
+        new Intl.DateTimeFormat("es", { timeZone: f })
+        setFuso(f)
+      } catch {
+        /* fuso inválido: fica o do aparelho */
+      }
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  return fuso
+}
+
+/** "hoy a las 20:00 h", "mañana a las 20:00 h" ou "el jueves 10/12 a las 20:00 h", no fuso informado. */
+function quandoAula(quando: number, agora: number, fuso: string) {
+  const dia = (t: number) => new Intl.DateTimeFormat("en-CA", { timeZone: fuso, year: "numeric", month: "2-digit", day: "2-digit" }).format(t)
+  const hora = new Intl.DateTimeFormat("es", { timeZone: fuso, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(quando)
+  if (dia(quando) === dia(agora)) return `hoy a las ${hora} h`
+  if (dia(quando) === dia(agora + 86_400_000)) return `mañana a las ${hora} h`
+  const semana = new Intl.DateTimeFormat("es", { timeZone: fuso, weekday: "long" }).format(quando)
+  const dm = new Intl.DateTimeFormat("es", { timeZone: fuso, day: "2-digit", month: "2-digit" }).format(quando)
+  return `el ${semana} ${dm} a las ${hora} h`
 }
 
 /* % de jogadores com menos chances do que "alvo" (eu mesmo não conto). */
