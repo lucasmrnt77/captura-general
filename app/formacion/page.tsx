@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import Image from "next/image"
-import { Montserrat } from "next/font/google"
+import localFont from "next/font/local"
 import { BotaoAcessar } from "@/components/formacion/checkout"
 import { VideoLeve } from "@/components/formacion/video"
 import { IMG, INCLUYE, NOTA_EL_PAIS, RECIBES, REGALOS, SOBRE_MARTIN, TERMOS, VIDEO_DEPOIMENTOS, type Item } from "@/components/formacion/conteudo"
@@ -13,7 +13,9 @@ import { IMG, INCLUYE, NOTA_EL_PAIS, RECIBES, REGALOS, SOBRE_MARTIN, TERMOS, VID
  * No mesmo domínio da jornada: quem jogou é reconhecido no "¡ACCEDER A LA FORMACIÓN!" e segue direto;
  * os demais preenchem nombre + WhatsApp antes de ir para a seleção de país (traderdelite.net/seleccionar-pais/).
  */
-const mont = Montserrat({ subsets: ["latin"], weight: ["300", "400", "500", "600", "700", "800"], variable: "--font-mont", display: "swap" })
+// Montserrat local (variável, 300–800, 38 KB) só nesta página. Não usa next/font/google: o layout geral já carrega
+// a Montserrat de lá (400/700) e duas chamadas da mesma fonte quebram o build na Vercel (module-not-found).
+const mont = localFont({ src: "./montserrat-latin-wght-normal.woff2", weight: "300 800", variable: "--font-mont", display: "swap" })
 
 export const metadata: Metadata = {
   title: "Expert Trader | Martin Morales",
