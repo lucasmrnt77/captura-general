@@ -302,7 +302,7 @@ function Login({ api, aoEntrar }: { api: Api; aoEntrar: (e: Estado) => void }) {
   }
 
   return (
-    <div className="flex min-h-[100svh] flex-col items-center justify-center px-4 py-10">
+    <div className="flex min-h-[100svh] flex-col items-center justify-center px-5 py-10">
       <h1 className="font-pixel max-w-lg text-center text-[19px] leading-9 text-white sm:text-[26px] sm:leading-[46px]">
         ACUMULA <span className="text-[#00D084]">CHANCES</span> PARA EL SORTEO DE LA CUENTA DE{" "}
         <span className="text-[#00D084]">25.000 USD</span>
@@ -430,7 +430,7 @@ function Painel({
   return (
     <div className="mx-auto w-full max-w-xl pb-16">
       {/* HUD */}
-      <header className="sticky top-0 z-30 border-b-4 border-black bg-[#151515]/95 px-4 pb-3 pt-[env(safe-area-inset-top,0px)] backdrop-blur">
+      <header className="sticky top-0 z-30 border-b-4 border-black bg-[#151515]/95 px-5 pb-3 pt-[env(safe-area-inset-top,0px)] backdrop-blur">
         {/* ações das outras pessoas, fixas no topo */}
         <Letreiro eventos={social?.eventos} offset={offset} />
         <div className="mt-3 flex items-start justify-between gap-3">
@@ -473,7 +473,7 @@ function Painel({
         <ProximaClase aulas={aulas} offset={offset} />
       </header>
 
-      <div className="px-4 pt-6">
+      <div className="px-5 pt-6">
         {estado.nome && <p className="text-center text-xl font-bold text-white">¡Hola, {estado.nome.split(" ")[0]}! 👋</p>}
         <p className={`mx-auto max-w-md text-center text-2xl font-extrabold leading-tight text-white sm:text-3xl ${estado.nome ? "mt-2" : ""}`}>
           Acumulá chances para el sorteo de la <span className="text-[#00D084]">cuenta con 25.000 USD</span>
@@ -607,7 +607,7 @@ function Posicao({ estado, irPara }: { estado: Estado; irPara: (n: number) => vo
   const futuro = aula ? percentil(s.distribuicao, p + faltam, p) : null
   const top = atual === null ? null : atual >= 90 ? 10 : atual >= 75 ? 25 : atual >= 50 ? 50 : null
   return (
-    <div className="mx-auto mt-4 max-w-sm border-4 border-black bg-[#1f1a0b] px-4 py-3 text-center shadow-[4px_4px_0_#000]">
+    <div className="mx-auto mt-4 max-w-sm -translate-x-0.5 border-4 border-black bg-[#1f1a0b] px-4 py-3 text-center shadow-[4px_4px_0_#000]">
       {p > 0 && atual ? (
         <p className="text-[15px] leading-6 text-zinc-100">
           🏆 Tenés más chances que el <b className="text-lg text-[#FFC83D] tabular-nums">{atual}%</b> de los jugadores
@@ -650,11 +650,11 @@ function AvisoPerda({ aulas, offset, irPara }: { aulas: Aula[]; offset: number; 
   return (
     <button
       onClick={() => irPara(alvo.aula)}
-      className="mx-auto mt-3 block w-full max-w-sm border-2 border-[#FF5A5A] bg-[#2a1010] px-4 py-2.5 text-left shadow-[4px_4px_0_#000]"
+      className="mx-auto mt-3 block w-full max-w-sm -translate-x-0.5 border-2 border-[#FF5A5A] bg-[#2a1010] px-3 py-2.5 text-left shadow-[4px_4px_0_#000] sm:px-4"
     >
       <span className="flex items-center justify-between gap-3">
-        <span className="text-sm leading-5 text-zinc-100">
-          ⚠️ Se cierra {oque} de la clase {alvo.aula}
+        <span className="text-[13px] leading-5 text-zinc-100 sm:text-sm">
+          ⚠️ Se cierra {oque} de la clase&nbsp;{alvo.aula}
           <span className="block text-xs text-[#FF8A8A]">
             Si no lo completás, perdés {juntos.length} chance{juntos.length > 1 ? "s" : ""}
           </span>
@@ -686,7 +686,7 @@ function Letreiro({ eventos, offset }: { eventos?: Evento[]; offset: number }) {
       </span>
     ))
   return (
-    <div className="jr-letreiro -mx-4 overflow-hidden border-b-2 border-black bg-black/60 py-2" aria-label="Actividad reciente">
+    <div className="jr-letreiro -mx-5 overflow-hidden border-b-2 border-black bg-black/60 py-2" aria-label="Actividad reciente">
       <div className="jr-faixa" style={{ animationDuration: `${itens.length * 5}s` }}>
         {lista(false)}
         {lista(true)}
@@ -765,7 +765,7 @@ function Fase({
 
   return (
     <section id={`clase-${aula.aula}`} className="relative z-10 mt-7 scroll-mt-44">
-      <div className={`border-4 border-black ${bloqueada ? "bg-[#1a1a1a]" : "bg-[#202020]"} shadow-[6px_6px_0_#000]`}>
+      <div className={`mr-1 border-4 border-black ${bloqueada ? "bg-[#1a1a1a]" : "bg-[#202020]"} shadow-[4px_4px_0_#000]`}>
         <button onClick={alternar} disabled={bloqueada} className="flex w-full items-center gap-3 p-4 text-left" aria-expanded={expandida}>
           <div className={`flex h-12 w-12 shrink-0 items-center justify-center border-4 border-black ${bloqueada ? "bg-[#2a2a2a]" : feita ? "bg-[#00D084]" : "bg-[#FFC83D]"}`}>
             {bloqueada ? <Pixel nome="cadeado" tamanho={26} /> : <span className="font-pixel text-base text-black">{aula.aula}</span>}
@@ -777,8 +777,8 @@ function Fase({
                 Obtuviste el <b className={pts === 3 ? "text-[#00D084]" : "text-white"}>{Math.round((pts / 3) * 100)}%</b> de los puntos
               </p>
             )}
+            <span className={`font-pixel mt-2 inline-block px-2 py-1.5 text-[8px] ${corSelo}`}>{selo}</span>
           </div>
-          <span className={`font-pixel shrink-0 px-2 py-1.5 text-[8px] ${corSelo}`}>{selo}</span>
         </button>
 
         {/* troféus */}
@@ -791,7 +791,7 @@ function Fase({
                 <div className={`border-2 p-1.5 ${etapaFaltando === i + 1 ? "jr-pulsar " : ""}${st === "ganho" ? "border-[#00D084] bg-[#0f2a20]" : st === "perdido" ? "border-[#FF5A5A] bg-[#2a1414]" : "border-[#333] bg-[#181818]"}`}>
                   <Pixel nome={sprite} tom={bloqueada ? "cinza" : tomDo(st)} tamanho={30} />
                 </div>
-                <span className={`font-pixel text-center text-[7px] leading-[10px] ${st === "ganho" ? "text-[#00D084]" : st === "perdido" ? "text-[#FF5A5A]" : "text-zinc-500"}`}>
+                <span className={`font-pixel max-w-[64px] text-center text-[7px] leading-[10px] ${st === "ganho" ? "text-[#00D084]" : st === "perdido" ? "text-[#FF5A5A]" : "text-zinc-500"}`}>
                   {aula.aula === 4 && i === 2 ? "TESORO" : r.nome}
                 </span>
               </div>
@@ -819,7 +819,7 @@ function Fase({
         {bloqueada && <Contagem aula={aula} offset={offset} />}
 
         {expandida && !bloqueada && (
-          <div className="space-y-4 border-t-4 border-black bg-[#181818] p-4">
+          <div className="space-y-4 border-t-4 border-black bg-[#181818] px-3 py-4">
             <div className={etapaFaltando === 1 ? "jr-destaque" : ""}><EtapaPalavra aula={aula} api={api} aoAtualizar={aoAtualizar} /></div>
             <div className={etapaFaltando === 2 ? "jr-destaque" : ""}><EtapaPergunta aula={aula} api={api} offset={offset} aoAtualizar={aoAtualizar} /></div>
             <div className={etapaFaltando === 3 ? "jr-destaque" : ""}><EtapaAviso aula={aula} api={api} offset={offset} aoAtualizar={aoAtualizar} /></div>
@@ -993,7 +993,7 @@ function EtapaPalavra({ aula, api, aoAtualizar }: { aula: Aula; api: Api; aoAtua
               onChange={(e) => setPalavra(e.target.value)}
               placeholder="Palabra clave"
               aria-label="Palabra clave"
-              className="h-12 min-w-0 flex-1 border-2 border-[#3a3a3a] bg-black px-3 text-base uppercase tracking-wider text-white outline-none focus:border-[#00D084]"
+              className="h-12 min-w-0 flex-1 border-2 border-[#3a3a3a] bg-black px-3 text-base uppercase tracking-normal text-white outline-none placeholder:normal-case placeholder:tracking-normal focus:border-[#00D084] sm:tracking-wider"
             />
             <button disabled={enviando} className="font-pixel shrink-0 border-4 border-black bg-[#00D084] px-3 text-[9px] text-black shadow-[3px_3px_0_#000] active:translate-y-0.5 disabled:opacity-60">
               {enviando ? "…" : "CANJEAR"}
@@ -1200,7 +1200,7 @@ function Fundo({ children }: { children: React.ReactNode }) {
 }
 
 function Caixa({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <div className={`w-full max-w-sm border-4 border-black bg-[#202020] p-5 shadow-[8px_8px_0_#000] ${className}`}>{children}</div>
+  return <div className={`mr-1.5 w-full max-w-sm border-4 border-black bg-[#202020] p-4 shadow-[6px_6px_0_#000] sm:p-5 ${className}`}>{children}</div>
 }
 
 function BotaoArcade({ children, className = "", ...p }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
