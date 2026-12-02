@@ -143,8 +143,8 @@ function Popup({ fechar }: { fechar: () => void }) {
       <div className="w-full max-w-md rounded-t-2xl border border-white/10 bg-[#1b1b1b] p-6 text-left shadow-2xl sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="font-orbitron text-[11px] tracking-[0.2em] text-[#00D084]">ÚLTIMO PASO</p>
-            <h2 id="ck-titulo" className="font-orbitron mt-1 text-xl font-bold text-white">Antes del pago</h2>
+            <p className="text-[11px] tracking-[0.2em] text-[#00D084]">ÚLTIMO PASO</p>
+            <h2 id="ck-titulo" className="mt-1 text-xl font-bold text-white">Antes del pago</h2>
           </div>
           <button type="button" onClick={fechar} aria-label="Cerrar" className="-mr-2 -mt-1 rounded-lg p-2 text-zinc-400 hover:bg-white/5 hover:text-white">
             ✕
@@ -180,7 +180,7 @@ function Popup({ fechar }: { fechar: () => void }) {
 
         <button
           type="button" onClick={continuar} disabled={enviando}
-          className="font-orbitron mt-6 flex h-14 w-full items-center justify-center rounded-xl bg-[#00D084] text-sm font-bold tracking-wide text-black shadow-[0_0_30px_rgba(0,208,132,0.35)] transition hover:brightness-110 disabled:opacity-70"
+          className="mt-6 flex h-14 w-full items-center justify-center rounded-xl bg-[#00D084] text-sm font-bold tracking-wide text-black shadow-[0_0_30px_rgba(0,208,132,0.35)] transition hover:brightness-110 disabled:opacity-70"
         >
           {enviando ? "UN SEGUNDO…" : "CONTINUAR AL PAGO →"}
         </button>
