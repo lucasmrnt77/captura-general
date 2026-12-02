@@ -422,6 +422,23 @@ function Painel({
   }
 
   const social = estado.social ?? null
+  // Os pontos da própria pessoa entram no letreiro na hora (o resumo do servidor tem 60 s de cache).
+  const meuNome = primeiroNome(estado.nome)
+  const meuPais = paisDoTelefone(estado.telefone)
+  const [meus, setMeus] = useState<Evento[]>([])
+  useEffect(() => {
+    const a = estado.acao
+    if (!a?.ponto || !meuNome) return
+    setMeus((m) =>
+      m.some((x) => x.aula === a.aula && x.etapa === a.etapa)
+        ? m
+        : [{ nome: meuNome, pais: meuPais, aula: a.aula, etapa: a.etapa, em: new Date(Date.now() + offset).toISOString() }, ...m],
+    )
+  }, [estado.acao, meuNome, meuPais, offset])
+  const eventos = useMemo(() => {
+    const doServidor = (social?.eventos ?? []).filter((e) => !meus.some((x) => x.nome === e.nome && x.aula === e.aula && x.etapa === e.etapa))
+    return [...meus, ...doServidor].sort((a, b) => b.em.localeCompare(a.em))
+  }, [social?.eventos, meus])
   const premio = estado.premio || PREMIO_PADRAO
   const aula4 = aulas.find((a) => a.aula === 4)
   const tesouroAberto = aula4?.etapas[2]?.status === "ganho"
@@ -432,7 +449,7 @@ function Painel({
       {/* HUD */}
       <header className="sticky top-0 z-30 border-b-4 border-black bg-[#151515]/95 px-5 pb-3 pt-[env(safe-area-inset-top,0px)] backdrop-blur">
         {/* ações das outras pessoas, fixas no topo */}
-        <Letreiro eventos={social?.eventos} offset={offset} />
+        <Letreiro eventos={eventos} meuNome={meuNome} offset={offset} />
         <div className="mt-3 flex items-start justify-between gap-3">
           <div>
             <p className="font-pixel text-[11px] leading-4 tracking-wide text-[#00D084]">CHANCES ACUMULADAS</p>
@@ -665,12 +682,26 @@ function AvisoPerda({ aulas, offset, irPara }: { aulas: Aula[]; offset: number; 
   )
 }
 
-/* Letreiro com pontos reais (primeiro nome + país), das últimas 24 h. */
+/* Primeiro nome como o servidor mostra no letreiro (initcap da 1ª palavra). */
+function primeiroNome(nome?: string | null) {
+  const p = (nome ?? "").trim().split(/\s+/)[0] ?? ""
+  return /^[A-Za-zÁÉÍÓÚáéíóúÑñÜü]{2,20}$/.test(p) ? p[0].toUpperCase() + p.slice(1).toLowerCase() : null
+}
+/* País pelo DDI, igual ao jornada_social. */
+const DDI: [string, string][] = [["598", "UY"], ["595", "PY"], ["593", "EC"], ["54", "AR"], ["55", "BR"], ["56", "CL"], ["52", "MX"], ["57", "CO"], ["51", "PE"], ["58", "VE"], ["34", "ES"], ["1", "US"]]
+function paisDoTelefone(tel?: string | null) {
+  const d = (tel ?? "").replace(/\D/g, "")
+  return DDI.find(([p]) => d.startsWith(p))?.[1] ?? null
+}
+
+/* Letreiro com pontos reais (primeiro nome + país), das últimas 24 h. O nome da própria pessoa aparece em verde. */
 const ACAO_ETAPA = ["encontró la palabra clave", "acertó el desafío", "activó el aviso"]
-function Letreiro({ eventos, offset }: { eventos?: Evento[]; offset: number }) {
+function Letreiro({ eventos, meuNome, offset }: { eventos?: Evento[]; meuNome: string | null; offset: number }) {
   const agora = useAgora(offset, 30_000)
   const itens = (eventos ?? []).filter((e) => agora - new Date(e.em).getTime() < 24 * 3600_000).slice(0, 15)
-  if (itens.length < 3) return null
+  const temMeu = !!meuNome && itens.some((e) => e.nome === meuNome)
+  // Com pouca gente ainda escondemos o letreiro, mas o ponto da própria pessoa sempre aparece.
+  if (itens.length < 3 && !temMeu) return null
   const ha = (em: string) => {
     const m = Math.floor((agora - new Date(em).getTime()) / 60_000)
     return m < 1 ? "recién" : m < 60 ? `hace ${m} min` : `hace ${Math.floor(m / 60)} h`
@@ -679,7 +710,7 @@ function Letreiro({ eventos, offset }: { eventos?: Evento[]; offset: number }) {
     itens.map((e, i) => (
       <span key={`${dup ? "d" : "o"}${i}`} aria-hidden={dup || undefined} className="mx-4 inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] text-zinc-300">
         <Pixel nome="moeda" tamanho={14} />
-        {PAISES.find((p) => p.code === e.pais)?.flag ?? ""} <b className="text-white">{e.nome}</b>
+        {PAISES.find((p) => p.code === e.pais)?.flag ?? ""} <b className={meuNome && e.nome === meuNome ? "text-[#00D084]" : "text-white"}>{e.nome}</b>
         {e.aula === 4 && e.etapa === 3 ? " abrió el tesoro" : ` ${ACAO_ETAPA[e.etapa - 1]} de la clase ${e.aula}`}
         <span className="text-[#00D084]">+1</span>
         <span className="text-zinc-500">· {ha(e.em)}</span>
@@ -919,7 +950,7 @@ function useEnvio(api: Api, aula: Aula, etapa: number, aoAtualizar: (e: Estado) 
     try {
       const r = await api.acao({ acao: "etapa", aula: aula.aula, etapa, valor })
       if (r.ok) aoAtualizar(r)
-      else if ((r.erro === "pergunta_encerrada" || r.erro === "aviso_encerrado") && r.aulas) aoAtualizar({ ...r, ok: true, erro: undefined })
+      else if ((r.erro === "pergunta_encerrada" || r.erro === "aviso_encerrado" || r.erro === "sem_tentativas") && r.aulas) aoAtualizar({ ...r, ok: true, erro: undefined })
       return r
     } catch {
       return { ok: false, erro: "indisponivel" } as Estado
@@ -975,18 +1006,28 @@ function EtapaPalavra({ aula, api, aoAtualizar }: { aula: Aula; api: Api; aoAtua
     if (!r.ok) {
       setTremer(true)
       setTimeout(() => setTremer(false), 500)
-      setAviso(r.erro === "tente_de_novo" ? "Mmm… revisá la palabra y probá de nuevo 👀" : "No pudimos registrar ahora. Probá de nuevo.")
+      setAviso(
+        r.erro === "sem_tentativas"
+          ? ""
+          : r.erro === "tente_de_novo"
+            ? typeof r.restantes === "number"
+              ? `Palabra incorrecta. Te ${r.restantes === 1 ? "queda 1 intento" : `quedan ${r.restantes} intentos`} 👀`
+              : "Mmm… revisá la palabra y probá de nuevo 👀"
+            : "No pudimos registrar ahora. Probá de nuevo.",
+      )
     }
   }
   return (
     <CaixaEtapa n={1} titulo="PALABRA CLAVE" status={st}>
       {st === "ganho" ? (
         <p className="text-sm text-[#FFC83D]">¡Llave conseguida! Palabra clave registrada.</p>
+      ) : st === "perdido" ? (
+        <p className="text-sm text-[#FF8A8A]">Usaste tus 3 intentos. Esta chance se perdió, pero todavía podés sumar en los otros pasos.</p>
       ) : fechada ? (
         <p className="text-sm text-zinc-400">Esta etapa ya cerró.</p>
       ) : (
         <form onSubmit={canjear} className={tremer ? "jr-tremer" : ""}>
-          <p className="text-sm text-zinc-300">Escribí la palabra clave que Martín dijo en la clase.</p>
+          <p className="text-sm text-zinc-300">Escribí la palabra clave que Martín dijo en la clase. Tenés hasta 3 intentos.</p>
           <div className="mt-3 flex gap-2">
             <input
               value={palavra}

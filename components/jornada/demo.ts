@@ -23,6 +23,7 @@ export function criarDemo(): Api {
   const prazoPergunta = (i: number) => (i === 0 ? agora + 25 * 60_000 : conteudo[i].libera + 2 * h)
   const prazoAviso = (i: number) => (i === 0 ? agora + 40 * 60_000 : i < 3 ? conteudo[i + 1].libera - 30 * 60_000 : null)
   const feito: Record<string, { ponto: boolean; resposta: string }> = {}
+  const erros: Record<number, number> = {}
   let logado = false
   let nome: string | null = null
   let telefone: string | null = null
@@ -103,7 +104,12 @@ export function criarDemo(): Api {
         if (!c || Date.now() < c.libera) return { ok: false, erro: "bloqueada" }
         const chave = `${aula}-${etapa}`
         let ponto = true
-        if (etapa === 1 && norm(String(b.valor ?? "")) !== norm(c.palavra)) return { ok: false, erro: "tente_de_novo" }
+        if (etapa === 1 && !feito[chave] && norm(String(b.valor ?? "")) !== norm(c.palavra)) {
+          erros[aula] = (erros[aula] ?? 0) + 1
+          if (erros[aula] < 3) return { ok: false, erro: "tente_de_novo", restantes: 3 - erros[aula] }
+          feito[chave] = { ponto: false, resposta: String(b.valor ?? "") }
+          return { ...montar(), ok: false, erro: "sem_tentativas", restantes: 0 }
+        }
         if (etapa === 2 && Date.now() >= prazoPergunta(aula - 1)) return { ...montar(), ok: false, erro: "pergunta_encerrada" }
         const pa = prazoAviso(aula - 1)
         if (etapa === 3 && pa !== null && Date.now() >= pa) return { ...montar(), ok: false, erro: "aviso_encerrado" }

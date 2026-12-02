@@ -38,4 +38,5 @@ export type Estado = {
     eventos?: Evento[]
   } | null
   acao?: { aula: number; etapa: number; ponto: boolean; novo: boolean }
+  restantes?: number // tentativas que sobram na palavra-chave (erro tente_de_novo)
 }
