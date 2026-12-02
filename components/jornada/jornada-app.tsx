@@ -528,27 +528,17 @@ function useAgora(offset: number, passo = 1000) {
   return agora
 }
 
-/* Faixa fixa no HUD: aula ao vivo agora ou contagem para a próxima. */
+/* Faixa fixa no HUD: dia e hora da próxima aula. */
 function ProximaClase({ aulas, offset }: { aulas: Aula[]; offset: number }) {
   const agora = useAgora(offset, 30_000)
   const fuso = useFuso()
   const ms = (s: string | null | undefined) => (s ? new Date(s).getTime() : NaN)
-  const vivo = aulas.find((a) => a.pergunta && agora >= ms(a.libera_em) && agora < ms(a.pergunta_fecha_em))
   const prox = aulas.find((a) => ms(a.libera_em) > agora)
-  if (!vivo && !prox) return null
+  if (!prox) return null
   return (
-    <>
-      {vivo && (
-        <p className="font-pixel mt-2.5 text-center text-[8px] text-[#FF5A5A]">
-          <span className="jr-piscar">●</span> CLASE {vivo.aula} EN VIVO · RESPONDE EL DESAFIO
-        </p>
-      )}
-      {prox && (
-        <p className="mt-2 text-center text-sm text-zinc-300">
-          Próxima clase: <b className="text-[#00D084]">{quandoAula(ms(prox.libera_em), agora, fuso)}</b>
-        </p>
-      )}
-    </>
+    <p className="mt-2.5 text-center text-sm text-zinc-300">
+      Próxima clase: <b className="text-[#00D084]">{quandoAula(ms(prox.libera_em), agora, fuso)}</b>
+    </p>
   )
 }
 
