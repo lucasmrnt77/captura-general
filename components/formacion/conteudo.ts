@@ -4,6 +4,8 @@
  * Destaques: **texto** = negrito (na bio e nos cards, igual à página oficial).
  * Corrigidos só erros de digitação óbvios (Platinuim → Platinum, Aritificial, presición, desiciones)
  * e o título repetido do card da biblioteca ("10 reglas…" → "Biblioteca de libros").
+ * 03/12/2026 (pedido do Martín): sem o bono "Llamadas mensuales de corrección" e "prueba de fondeo"
+ * no lugar de "cuenta de fondeo" (falar em "cuenta" traz problemas).
  */
 const WP = "https://traderdelite.net/wp-content/uploads"
 
@@ -39,13 +41,12 @@ export const REGALOS: Item[] = [
   { img: `${WP}/2026/03/40.png`, titulo: "App de mejora continua", texto: "Accede a tu guía personal para saber qué hiciste bien y qué hiciste mal cada día, eliminando la confusión y acelerando tus ganancias.", valor: "Valorado en $360 USD" },
   { img: `${WP}/2025/07/7-min-1.png`, titulo: "Sala Profit Lives", texto: "6 meses incluidos en la sala en vivo donde muestro cómo opero de forma en vivo, para que puedas entender cómo razona un trader profesional.", valor: "Valorado en $600 USD" },
   { img: `${WP}/2025/12/Mock-up-1-min.png`, titulo: "Agente Expert Trader", texto: "Obtené un agente de Inteligencia Artificial que será tu compañero para operar, teniendo todas las estrategias y conocimientos para que cuando le consultes te brinde más confianza y precisión frente a los gráficos.", valor: "Valorado en $300 USD" },
-  { img: `${WP}/2025/12/Mock-up-2.png`, titulo: "Llamadas mensuales de corrección", texto: "Accede por 1 año a una llamada mensual en vivo con todos los alumnos, donde elegimos a 1 alumno y vemos qué decisiones toma al operar para poder razonar entre todos y sugerir posibles mejoras y opiniones.", valor: "Valorado en $420 USD" },
   { img: `${WP}/2025/07/12-min.png`, titulo: "10 reglas psicológicas de los traders lucrativos", texto: "Masterclass donde vas a aprender la base mental que separa a los que apenas sobreviven de los que multiplican su capital.", valor: "Valorado en $100 USD" },
   { img: `${WP}/2026/09/Captura-de-pantalla-2026-09-10-a-las-18.58.23.png`, titulo: "Biblioteca de libros", texto: "Accede a la biblioteca de libros que me cambiaron la vida, tanto de trading, desarrollo personal como mentalidad.", valor: "Valorado en $190 USD" },
   { img: `${WP}/2025/07/13-min.png`, titulo: "Soporte Platinum", texto: "Tendrás acceso a un número de soporte exclusivo donde te acompañaré yo y mi equipo en todo el proceso.", valor: "Valor: incalculable" },
   { img: `${WP}/2025/07/14-min.png`, titulo: "Canal VIP", texto: "Recibí en tiempo real las noticias que afectan al mercado, actualizaciones exclusivas y el acceso a avisos de las clases en vivo para nunca quedarte atrás.", valor: "Valor: incalculable" },
   { img: `${WP}/2025/07/3-min.png`, titulo: "Reto: Consistencia Real", texto: "Forma parte de un reto diseñado para ayudarte a desarrollar la habilidad más importante en el trading: la consistencia.", valor: "Valor: incalculable" },
-  { img: `${WP}/2025/07/15-min.png`, titulo: "Prueba fondeada de 25.000 USD", texto: "**Las primeras 30** personas acceden a una cuenta de fondeo por 25.000 USD.", valor: "Valorado en $100 USD" },
+  { img: `${WP}/2025/07/15-min.png`, titulo: "Prueba fondeada de 25.000 USD", texto: "**Las primeras 30** personas acceden a una prueba de fondeo por 25.000 USD.", valor: "Valorado en $100 USD" },
 ]
 
 export const RECIBES = [
