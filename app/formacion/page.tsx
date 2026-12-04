@@ -24,7 +24,7 @@ export const metadata: Metadata = {
 }
 
 const cta =
-  "inline-flex min-h-14 w-full max-w-md items-center justify-center rounded-xl bg-[#00D084] px-6 py-3 text-center text-[15px] font-extrabold tracking-wide text-black shadow-[0_0_30px_rgba(0,208,132,0.35)] transition hover:brightness-110 sm:text-base"
+  "inline-flex min-h-14 w-full max-w-md items-center justify-center rounded-xl bg-[#00D084] px-6 py-3 text-center text-[15px] font-extrabold tracking-wide text-black shadow-[0_0_30px_rgba(0,208,132,0.35)] transition hover:brightness-110 sm:text-base ft-pulsa"
 
 /** **texto** → negrito (com a cor do destaque, quando houver). */
 function Rico({ texto, cor }: { texto: string; cor?: string }) {
@@ -84,7 +84,10 @@ function Cartoes({ itens }: { itens: Item[] }) {
 export default function Formacion() {
   return (
     <main className={`${mont.variable} font-mont min-h-screen overflow-x-hidden bg-[#141414] text-white`}>
-      <style>{`.font-mont{font-family:var(--font-mont),Montserrat,sans-serif}`}</style>
+      <style>{`.font-mont{font-family:var(--font-mont),Montserrat,sans-serif}
+@keyframes ftpulso{0%,100%{transform:scale(1);box-shadow:0 0 30px rgba(0,208,132,.35),0 0 0 0 rgba(0,208,132,.55)}50%{transform:scale(1.035);box-shadow:0 0 38px rgba(0,208,132,.5),0 0 0 12px rgba(0,208,132,0)}}
+.ft-pulsa{animation:ftpulso 1.8s ease-in-out infinite}.ft-pulsa:hover{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.ft-pulsa{animation:none}}`}</style>
 
       {/* Hero */}
       <section className="relative overflow-hidden pb-16 pt-8 sm:pt-14">

@@ -180,7 +180,7 @@ function Popup({ fechar }: { fechar: () => void }) {
 
         <button
           type="button" onClick={continuar} disabled={enviando}
-          className="mt-6 flex h-14 w-full items-center justify-center rounded-xl bg-[#00D084] text-sm font-bold tracking-wide text-black shadow-[0_0_30px_rgba(0,208,132,0.35)] transition hover:brightness-110 disabled:opacity-70"
+          className="mt-6 flex h-14 w-full items-center justify-center rounded-xl bg-[#00D084] text-sm font-bold tracking-wide text-black shadow-[0_0_30px_rgba(0,208,132,0.35)] transition hover:brightness-110 disabled:opacity-70 ft-pulsa disabled:animate-none"
         >
           {enviando ? "UN SEGUNDO…" : "CONTINUAR AL PAGO →"}
         </button>
