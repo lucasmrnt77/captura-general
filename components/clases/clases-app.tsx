@@ -196,11 +196,15 @@ export function ClasesApp({ agoraServidor }: { agoraServidor: number }) {
           </p>
         )}
         {/* Grupo de respaldo: para quem teve o grupo de WhatsApp suspenso */}
-        <p className="mx-auto mt-6 max-w-[19rem] text-[13px] leading-5 text-white/70 sm:max-w-sm">
-          ¿Tuviste algún problema con tu grupo? Tocá el botón de abajo para entrar a un grupo nuevo.
-        </p>
-        <a href={AJUDA.grupoRespaldo} target="_blank" rel="noreferrer" className={`${btnContorno} mt-3 w-full max-w-[19rem] sm:max-w-sm`}>
-          💬 Entrar al grupo de respaldo
+        <p className="mx-auto mt-7 max-w-[19rem] text-[14px] font-bold leading-5 text-[#FFC83D] sm:max-w-sm">⚠️ ¿Tuviste algún problema con tu grupo?</p>
+        <p className="mx-auto mt-1 max-w-[19rem] text-[13px] leading-5 text-white/70 sm:max-w-sm">Tocá el botón para acceder a uno de los grupos oficiales.</p>
+        <a
+          href={AJUDA.grupoRespaldo}
+          target="_blank"
+          rel="noreferrer"
+          className={`${btn} mt-3 w-full max-w-[19rem] bg-[#FFC83D] text-black shadow-[0_0_20px_rgba(255,200,61,0.25)] hover:brightness-110 sm:max-w-sm`}
+        >
+          Entrar al grupo de respaldo
         </a>
       </section>
 
