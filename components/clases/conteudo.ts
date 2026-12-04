@@ -10,7 +10,9 @@
  */
 export type Clase = { n: number; titulo: string; tema: string; inicio: string | null; youtube: string; img?: string; final?: boolean }
 
-export const DURACAO_VIVO_MIN = 150 // depois do início, por quanto tempo a aula aparece como "EN VIVO"
+// Depois do início, por quanto tempo a aula aparece como "EN VIVO". 64 min → às 21:04 (UY) vira "Ver repetición"
+// e a aula seguinte desbloqueia sozinha com "Activar recordatorio" (a 4 é a última, então só vira repetição).
+export const DURACAO_VIVO_MIN = 64
 
 export const CLASES: Clase[] = [
   { n: 1, titulo: "Clase 1", tema: "La oportunidad real para generar ingresos extras desde tu casa", inicio: "2026-12-07T23:00:00Z", youtube: "https://youtube.com/live/SLlCWOuDYvM", img: "/images/clases/clase-1.webp" },
@@ -23,4 +25,5 @@ export const AJUDA = {
   doc: "https://drive.google.com/file/d/1dSVEJARI1-2Bgt4hAHjZb-9SkRf8l_F9/view?usp=sharing",
   presentaciones: "https://traderdelite.net/presentacioneslaunicaruta/",
   whatsapp: "https://wa.me/59899562800?text=Hola%2C%20necesito%20ayuda%20con%20las%20clases",
+  grupoRespaldo: "https://links.traderdelite.net/rec", // grupo novo para quem teve o grupo suspenso
 }

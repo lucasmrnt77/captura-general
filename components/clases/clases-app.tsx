@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react"
 import Image from "next/image"
-import { CLASES, DURACAO_VIVO_MIN, type Clase } from "./conteudo"
+import { AJUDA, CLASES, DURACAO_VIVO_MIN, type Clase } from "./conteudo"
 
 /**
  * Parte viva de /clases: estado de cada aula pelo horário (próxima / en vivo / repetición),
@@ -195,6 +195,13 @@ export function ClasesApp({ agoraServidor }: { agoraServidor: number }) {
             Tenés <b className="text-[#00D084]">{jogo.pontos}</b> de {jogo.total} chances
           </p>
         )}
+        {/* Grupo de respaldo: para quem teve o grupo de WhatsApp suspenso */}
+        <p className="mx-auto mt-6 max-w-[19rem] text-[13px] leading-5 text-white/70 sm:max-w-sm">
+          ¿Tuviste algún problema con tu grupo? Tocá el botón de abajo para entrar a un grupo nuevo.
+        </p>
+        <a href={AJUDA.grupoRespaldo} target="_blank" rel="noreferrer" className={`${btnContorno} mt-3 w-full max-w-[19rem] sm:max-w-sm`}>
+          💬 Entrar al grupo de respaldo
+        </a>
       </section>
 
       {/* Próxima clase / ao vivo: uma faixa compacta */}
