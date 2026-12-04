@@ -23,10 +23,11 @@ export const IMG = {
   nota: `${WP}/2026/05/WhatsApp-Image-2026-05-14-at-09.32.22-857x1024.jpeg`,
 }
 
-export type Item = { img: string; titulo: string; texto: string; valor?: string }
+// escala: só para arte antiga que já vem com margem própria dentro do quadrado (ex.: Sistema), para ficar do mesmo tamanho das novas.
+export type Item = { img: string; titulo: string; texto: string; valor?: string; escala?: number }
 
 export const INCLUYE: Item[] = [
-  { img: `${WP}/2025/07/1-min.png`, titulo: "Sistema Expert Trader", texto: "Aprende el sistema completo de análisis, ejecución y gestión que uso día a día en el mercado. Una metodología validada con más del 70% de efectividad y pensada para operar con seguridad y consistencia." },
+  { img: `${WP}/2025/07/1-min.png`, escala: 1.5, titulo: "Sistema Expert Trader", texto: "Aprende el sistema completo de análisis, ejecución y gestión que uso día a día en el mercado. Una metodología validada con más del 70% de efectividad y pensada para operar con seguridad y consistencia." },
   { img: "/images/formacion/cuenta-inmortal.webp", titulo: "Gestión: Cuenta Inmortal", texto: "Accede a la calculadora que protege tu capital con reglas claras para evitar pérdidas innecesarias y maximizar tus ganancias, basando los cálculos en tu capital y situación actual." },
   { img: "/images/formacion/psicologia-rentabilidad.webp", titulo: "Psicología para la rentabilidad", texto: "Aprendé a controlar tus emociones al operar y tomá decisiones más racionales con herramientas prácticas de psicotrading." },
   { img: "/images/formacion/plan-de-trading.webp", titulo: "Tu plan de trading", texto: "Crearemos tu propio plan de trading desde cero, con reglas adaptadas a tu perfil, tu tiempo disponible y tus objetivos." },

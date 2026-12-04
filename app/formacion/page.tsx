@@ -63,9 +63,17 @@ function Cartoes({ itens }: { itens: Item[] }) {
     <div className="mx-auto mt-10 grid max-w-[22rem] gap-6 px-6 sm:max-w-5xl sm:grid-cols-2 sm:px-8 lg:grid-cols-3">
       {itens.map((it) => (
         <article key={it.titulo} className="flex flex-col items-center overflow-hidden rounded-2xl border border-white/10 bg-[#1c1c1c] text-center">
-          <div className="w-full px-8 pb-2 pt-8">
-            <div className="relative mx-auto aspect-square w-full max-w-[240px]">
-              <Image src={it.img} alt={it.titulo} fill sizes="240px" className="object-contain drop-shadow-[0_10px_24px_rgba(0,0,0,0.45)]" />
+          {/* Mesmo quadro para todos (referência: card do Sistema Expert Trader): 66% da largura, ~56px em cima, ~60px até o título. */}
+          <div className="w-full pb-3 pt-14">
+            <div className="relative mx-auto aspect-square w-[66%] max-w-[220px]">
+              <Image
+                src={it.img}
+                alt={it.titulo}
+                fill
+                sizes="220px"
+                className="object-contain drop-shadow-[0_10px_24px_rgba(0,0,0,0.45)]"
+                style={it.escala ? { transform: `scale(${it.escala})` } : undefined}
+              />
             </div>
           </div>
           <div className="flex flex-1 flex-col items-center px-6 pb-7 pt-4">
