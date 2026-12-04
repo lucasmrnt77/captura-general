@@ -89,6 +89,29 @@ function Cartoes({ itens }: { itens: Item[] }) {
   )
 }
 
+/** Lista do que a pessoa recebe: alinhada à esquerda, check verde do mesmo tamanho, linhas finas separando. */
+function Lista({ titulo, itens }: { titulo: string; itens: string[] }) {
+  return (
+    <div>
+      <p className="flex items-baseline justify-between border-b border-[#00D084]/30 pb-2 text-[12px] font-bold uppercase tracking-[0.14em] text-[#00D084]">
+        <span>{titulo}</span>
+        <span className="text-zinc-500">{itens.length}</span>
+      </p>
+      <ul className="divide-y divide-white/[0.06]">
+        {itens.map((it) => (
+          <li key={it} className="flex items-start gap-3 py-2.5 text-[15px] leading-6 text-white">
+            <svg viewBox="0 0 20 20" className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true">
+              <circle cx="10" cy="10" r="10" fill="#00D084" fillOpacity="0.16" />
+              <path d="M6 10.4l2.6 2.6L14 7.6" fill="none" stroke="#00D084" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span>{it}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 export default function Formacion() {
   return (
     <main className={`${mont.variable} font-mont min-h-screen overflow-x-hidden bg-[#141414] text-white`}>
@@ -130,17 +153,15 @@ export default function Formacion() {
       {/* Inversión */}
       <section className="bg-[#181818] py-16">
         <Titulo id="precios">Inversión de la formación</Titulo>
-        <div className="mx-auto mt-10 max-w-[22rem] px-0 sm:max-w-2xl">
-          <div className="mx-6 rounded-3xl border border-[#00D084]/40 bg-[#1c1c1c] px-6 py-9 text-center sm:mx-8 shadow-[0_0_60px_rgba(0,208,132,0.12)] sm:p-10">
+        <div className="mx-auto mt-10 max-w-[24rem] sm:max-w-3xl">
+          <div className="mx-4 rounded-3xl border border-[#00D084]/40 bg-[#1c1c1c] px-5 py-9 text-center sm:mx-8 sm:px-10 shadow-[0_0_60px_rgba(0,208,132,0.12)] sm:p-10">
             <Image src={IMG.hero} alt="" width={584} height={333} sizes="(min-width: 640px) 584px, 90vw" className="mx-auto h-auto w-[88%] max-w-[520px]" />
-            <h3 className="mt-6 text-[22px] font-semibold uppercase text-[#20d681]">Si ingresas recibes hoy</h3>
-            <ul className="mx-auto mt-6 flex flex-col items-center gap-2.5 text-center">
-              {RECIBES.map((r) => (
-                <li key={r} className="text-[15px] leading-6 text-white">
-                  <span aria-hidden="true">✅</span> {r}
-                </li>
-              ))}
-            </ul>
+            <h3 className="mt-6 text-[20px] font-bold uppercase leading-tight text-[#20d681] sm:text-[22px]">Si ingresas, recibes hoy</h3>
+            <p className="mt-1 text-[14px] text-zinc-400">{RECIBES.length} recursos para empezar y no dejar de avanzar</p>
+            <div className="mt-6 grid gap-6 text-left sm:grid-cols-2 sm:gap-8">
+              <Lista titulo="La formación" itens={RECIBES.slice(0, 9)} />
+              <Lista titulo="Bonos de regalo" itens={RECIBES.slice(9)} />
+            </div>
             <div className="mt-8 border-t border-white/10 pt-8">
               <p className="text-xl font-light uppercase text-white sm:text-2xl">
                 Total: <s className="text-[#ff0000]">$6.430 USD</s>
