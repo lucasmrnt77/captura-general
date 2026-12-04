@@ -17,7 +17,7 @@ import { IMG, SOBRE_MARTIN } from "@/components/formacion/conteudo"
 const mont = localFont({ src: "../formacion/montserrat-latin-wght-normal.woff2", weight: "300 800", variable: "--font-mont", display: "swap" })
 
 export const metadata: Metadata = {
-  title: "Clases | La Semana del Inversionista",
+  title: "Repeticiones de las clases | La Semana del Inversionista",
   description: "Clases en vivo, repeticiones y sorteo de La Semana del Inversionista con Martín Morales.",
   robots: "noindex, nofollow",
 }
@@ -45,10 +45,7 @@ export default function ClasesPage() {
     <main className={`${mont.variable} min-h-screen bg-[#121312] pb-28 text-white sm:pb-16`} style={{ fontFamily: "var(--font-mont), Montserrat, system-ui, sans-serif" }}>
       <header className="mx-auto max-w-3xl px-6 pt-10 text-center sm:pt-14">
         <p className="text-[12px] font-bold uppercase tracking-[0.22em] text-[#00D084]">La Semana del Inversionista</p>
-        <h1 className="mt-3 text-[30px] font-extrabold uppercase leading-tight sm:text-5xl">Clases en vivo y repeticiones</h1>
-        <p className="mx-auto mt-3 max-w-xl text-[16px] leading-7 text-white/75">
-          Mirá las clases, ingresá la palabra clave de cada una y sumá chances para el sorteo.
-        </p>
+        <h1 className="mt-3 text-[30px] font-extrabold uppercase leading-tight sm:text-5xl">Repeticiones de las clases</h1>
       </header>
 
       <ClasesApp agoraServidor={Date.now()} />

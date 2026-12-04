@@ -185,19 +185,19 @@ export function ClasesApp({ agoraServidor }: { agoraServidor: number }) {
   return (
     <>
       {/* Destaque: o que está acontecendo agora */}
-      <section className="mx-auto mt-8 max-w-3xl px-6 sm:px-8">
+      <section className="mx-auto mt-7 max-w-3xl px-6 sm:px-8">
         <div
-          className={`rounded-2xl border p-5 sm:p-6 ${destaque.estado === "vivo" ? "border-[#ff3b3b]/60 bg-[#ff3b3b]/[0.07]" : "border-[#00D084]/40 bg-[#00D084]/[0.05]"}`}
+          className={`rounded-2xl border p-4 sm:p-5 ${destaque.estado === "vivo" ? "border-[#ff3b3b]/60 bg-[#ff3b3b]/[0.07]" : "border-[#00D084]/40 bg-[#00D084]/[0.05]"}`}
         >
           <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-white/60">
             {destaque.estado === "vivo" ? "Ahora" : destaque.estado === "proxima" ? "Próxima clase" : destaque.estado === "repeticion" ? "Última clase" : "Próxima clase"}
           </p>
           <div className="mt-2 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="text-2xl font-extrabold text-white sm:text-3xl">
+              <h2 className="text-xl font-extrabold text-white sm:text-2xl">
                 {destaque.estado === "vivo" ? `¡Estamos en vivo! ${destaque.c.titulo}` : destaque.c.titulo}
               </h2>
-              <p className="mt-1 text-[15px] text-white/80">
+              <p className="mt-1 text-[14px] text-white/80">
                 {destaque.estado === "proxima" && destaque.c.inicio
                   ? `${diaUy(Date.parse(destaque.c.inicio), agora)}${falta(Date.parse(destaque.c.inicio), agora) ? ` · empieza ${falta(Date.parse(destaque.c.inicio), agora)}` : ""}`
                   : destaque.estado === "vivo"
@@ -215,59 +215,24 @@ export function ClasesApp({ agoraServidor }: { agoraServidor: number }) {
         </div>
       </section>
 
-      {/* Sorteo / palabra clave */}
-      <section id="sorteo" className="mx-auto mt-6 max-w-3xl scroll-mt-6 px-6 sm:px-8">
-        <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#161816] p-5 sm:p-6">
-          <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-[#00D084]/20 blur-3xl" aria-hidden />
-          <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-[#00D084]">Sorteo de las clases</p>
-          {jogo ? (
-            <>
-              <h2 className="mt-2 text-2xl font-extrabold text-white">
-                {jogo.nome ? `${jogo.nome.split(" ")[0]}, tenés ` : "Tenés "}
-                <span className="text-[#00D084]">{jogo.pontos}</span> de {jogo.total} chances
-              </h2>
-              <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuenow={jogo.pontos} aria-valuemin={0} aria-valuemax={jogo.total}>
-                <div className="h-full rounded-full bg-[#00D084]" style={{ width: `${Math.min(100, (jogo.pontos / Math.max(1, jogo.total)) * 100)}%` }} />
-              </div>
-              <p className="mt-3 text-[15px] text-white/80">
-                {pend
-                  ? `Te falta ${ROTULO_ETAPA[pend.etapa - 1]} de la Clase ${pend.aula}. Cada paso suma 1 chance.`
-                  : jogo.pontos >= jogo.total
-                    ? "¡Completaste todo! Ya estás con el máximo de chances."
-                    : "Por ahora no hay pasos pendientes. La próxima clase libera 3 chances más."}
-              </p>
-              <a href="/jornada" className={`${btnVerde} mt-4 w-full sm:w-auto`}>
-                {pend ? (pend.etapa === 1 ? "Ingresar palabra clave" : "Seguir sumando chances") : "Ver mis chances"}
-              </a>
-            </>
-          ) : (
-            <>
-              <h2 className="mt-2 text-2xl font-extrabold text-white">Cada clase te da 3 chances de ganar</h2>
-              <ol className="mt-4 grid gap-2 text-[15px] text-white/85 sm:grid-cols-3">
-                {["Ingresá la palabra clave que Martín dice en la clase", "Respondé el desafío de la clase", "Activá el aviso de la próxima clase"].map((t, i) => (
-                  <li key={t} className="flex gap-3 rounded-xl bg-white/[0.04] p-3">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#00D084] text-[13px] font-extrabold text-black">{i + 1}</span>
-                    <span>{t}</span>
-                  </li>
-                ))}
-              </ol>
-              <p className="mt-3 text-[14px] text-white/60">Son 4 clases: hasta 12 chances. Solo necesitás tu número de WhatsApp.</p>
-              <a href="/jornada" className={`${btnVerde} mt-4 w-full sm:w-auto`} aria-busy={jogo === undefined || undefined}>
-                Participar e ingresar la palabra clave
-              </a>
-            </>
-          )}
-        </div>
+      {/* Sorteo: chamada simples para a palavra-chave */}
+      <section id="sorteo" className="mx-auto mt-6 max-w-3xl scroll-mt-6 px-6 text-center sm:px-8">
+        <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-white/70">Participá del sorteo de una cuenta de 25.000 USD</p>
+        <a href="/jornada" className={`${btnVerde} ${pulsa} mt-3 w-full max-w-[19rem] sm:max-w-sm`} style={{ ["--pulso" as string]: "0,208,132" }}>
+          {pend && pend.etapa !== 1 ? "Seguir sumando chances" : "Ingresá la palabra clave"}
+        </a>
+        {jogo && (
+          <p className="mt-3 text-[13px] text-white/60">
+            Tenés <b className="text-[#00D084]">{jogo.pontos}</b> de {jogo.total} chances
+          </p>
+        )}
       </section>
 
       {/* Clases y repeticiones */}
       <style>{KEYFRAMES}</style>
-      <section id="repeticiones" className="mx-auto mt-14 max-w-[1240px] scroll-mt-6 px-6 sm:px-8">
-        <h2 className="text-center text-[26px] font-extrabold uppercase text-[#00ad5c] sm:text-4xl">Repeticiones</h2>
-        <p className="mx-auto mt-2 max-w-xl text-center text-[15px] text-white/70">
-          ¿Te perdiste una clase? Mirala acá. La palabra clave también está en la repetición.
-        </p>
-        <div className="mx-auto mt-8 grid max-w-sm gap-6 sm:max-w-none sm:grid-cols-2 lg:grid-cols-4">
+      <section id="repeticiones" className="mx-auto mt-9 max-w-[1240px] scroll-mt-6 px-6 sm:px-8">
+        <h2 className="sr-only">Repeticiones de las clases</h2>
+        <div className="mx-auto grid max-w-sm gap-6 sm:max-w-none sm:grid-cols-2 lg:grid-cols-4">
           {lista.map(({ c, estado }) => {
             const feito = jogo?.aulas.find((a) => a.aula === c.n)?.etapas.filter((e) => e.status === "ganho").length
             // Aula do momento: a que está ao vivo ou, se nenhuma, a próxima. As futuras depois dela ficam bloqueadas (cinza).
@@ -277,36 +242,28 @@ export function ClasesApp({ agoraServidor }: { agoraServidor: number }) {
             return (
               <article
                 key={c.n}
-                className={`flex flex-col gap-4 rounded-2xl border p-4 sm:p-5 lg:p-4 ${estado === "vivo" ? "border-[#ff3b3b]/60" : atual ? "border-[#00D084]/60" : estado === "repeticion" ? "border-[#00D084]/30" : "border-white/10"} bg-[#161816]`}
+                className={`flex flex-col gap-3 rounded-2xl border p-3 ${estado === "vivo" ? "border-[#ff3b3b]/60" : atual ? "border-[#00D084]/60" : estado === "repeticion" ? "border-[#00D084]/30" : "border-white/10"} bg-[#161816]`}
               >
                 {c.img && (
-                  <div className={`relative aspect-[484/740] w-full overflow-hidden rounded-xl border ${bloqueada ? "border-white/10" : "border-[#00D084]/35"}`}>
+                  <div className={`relative aspect-[9/16] w-full overflow-hidden rounded-xl border ${bloqueada ? "border-white/10" : "border-[#00D084]/35"}`}>
                     <Image src={c.img} alt={`${c.titulo}: ${c.tema}`} fill sizes="(min-width: 1024px) 260px, (min-width: 640px) 45vw, 340px" className={`object-cover ${bloqueada ? "opacity-60 grayscale" : ""}`} />
-                    <span className="absolute left-2 top-2"><Selo estado={estado} /></span>
                     {/* botão na faixa preta da base da arte */}
                     <div className="absolute inset-x-0 bottom-[5%] flex justify-center px-[7%]">
                       <Acao c={c} estado={estado} cheio atual={atual} bloqueio={bloqueio} compacto />
                     </div>
                   </div>
                 )}
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    {!c.img && <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#00D084]/10 text-xl font-extrabold text-[#00D084]">{c.n}</span>}
-                    <div>
-                      <h3 className="text-lg font-extrabold text-white">{c.titulo}</h3>
-                      <p className="text-[13px] text-white/60">{c.inicio ? diaUy(Date.parse(c.inicio), agora) : "Fecha por confirmar"}</p>
-                    </div>
+                {!c.img && (
+                  <div className="flex items-center justify-between gap-3">
+                    <h3 className="text-lg font-extrabold text-white">{c.titulo}</h3>
+                    <Selo estado={estado} />
                   </div>
-                  {!c.img && <Selo estado={estado} />}
-                </div>
-                {c.inicio && <Horarios />}
-                {c.tema && !c.img && <p className="text-[15px] text-white/80">{c.tema}</p>}
+                )}
                 {typeof feito === "number" && estado !== "proxima" && (
-                  <p className="text-[13px] text-white/70">
+                  <p className="px-1 text-center text-[13px] text-white/70">
                     Tus chances en esta clase: <b className="text-[#00D084]">{feito}/3</b>
                   </p>
                 )}
-                {c.final && <p className="text-[13px] text-white/70">Última clase: el cierre del evento y el sorteo final.</p>}
                 {!c.img && (
                   <div className="mt-auto">
                     <Acao c={c} estado={estado} cheio atual={atual} bloqueio={bloqueio} />
