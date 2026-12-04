@@ -2,7 +2,6 @@ import type { Metadata } from "next"
 import Image from "next/image"
 import localFont from "next/font/local"
 import { ClasesApp } from "@/components/clases/clases-app"
-import { AJUDA } from "@/components/clases/conteudo"
 import { IMG, SOBRE_MARTIN } from "@/components/formacion/conteudo"
 
 /**
@@ -38,11 +37,10 @@ function Rico({ texto }: { texto: string }) {
   )
 }
 
-const ajuda = "flex min-h-14 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.03] px-4 py-3 text-center text-[14px] font-bold text-white transition hover:border-[#00D084]/70"
 
 export default function ClasesPage() {
   return (
-    <main className={`${mont.variable} min-h-screen bg-[#121312] pb-28 text-white sm:pb-16`} style={{ fontFamily: "var(--font-mont), Montserrat, system-ui, sans-serif" }}>
+    <main className={`${mont.variable} min-h-screen bg-[#121312] pb-16 text-white`} style={{ fontFamily: "var(--font-mont), Montserrat, system-ui, sans-serif" }}>
       <header className="mx-auto max-w-3xl px-6 pt-8 text-center sm:pt-12">
         <p className="text-[12px] font-bold uppercase tracking-[0.22em] text-[#00D084]">La Semana del Inversionista</p>
         <h1 className="mt-2 text-[26px] font-extrabold uppercase leading-tight sm:text-4xl">Repeticiones de las clases</h1>
@@ -50,15 +48,7 @@ export default function ClasesPage() {
 
       <ClasesApp agoraServidor={Date.now()} />
 
-      {/* Material de apoyo (antes "Botones de ayuda") */}
-      <section className="mx-auto mt-14 max-w-3xl px-6 sm:px-8">
-        <h2 className="text-center text-[22px] font-extrabold uppercase text-[#00ad5c] sm:text-3xl">Material de apoyo</h2>
-        <div className="mt-6 grid gap-3 sm:grid-cols-3">
-          <a href={AJUDA.doc} target="_blank" rel="noreferrer" className={ajuda}>📄 Descargar DOC de herramientas</a>
-          <a href={AJUDA.presentaciones} target="_blank" rel="noreferrer" className={ajuda}>📊 Descargar presentaciones</a>
-          <a href={AJUDA.whatsapp} target="_blank" rel="noreferrer" className={ajuda}>💬 Ayuda por WhatsApp</a>
-        </div>
-      </section>
+      {/* Material de apoyo: oculto por enquanto (pedido de 04/12). Links em components/clases/conteudo.ts (AJUDA). */}
 
       {/* Quién es Martín */}
       <section className="mt-16 bg-black/20 py-14">

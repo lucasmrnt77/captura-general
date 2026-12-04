@@ -239,10 +239,10 @@ export function ClasesApp({ agoraServidor }: { agoraServidor: number }) {
             return (
               <article
                 key={c.n}
-                className={`flex flex-col gap-3 rounded-2xl border p-3 ${estado === "vivo" ? "border-[#ff3b3b]/60" : atual ? "border-[#00D084]/60" : estado === "repeticion" ? "border-[#00D084]/30" : "border-white/10"} bg-[#161816]`}
+                className="flex flex-col gap-3"
               >
                 {c.img && (
-                  <div className={`relative aspect-[9/16] w-full overflow-hidden rounded-xl border ${bloqueada ? "border-white/10" : "border-[#00D084]/35"}`}>
+                  <div className={`relative aspect-[9/16] w-full overflow-hidden rounded-2xl border ${estado === "vivo" ? "border-[#ff3b3b]/70" : bloqueada ? "border-white/10" : atual ? "border-[#00D084]/70" : "border-[#00D084]/35"}`}>
                     <Image src={c.img} alt={`${c.titulo}: ${c.tema}`} fill sizes="(min-width: 1024px) 260px, (min-width: 640px) 45vw, 340px" className={`object-cover ${bloqueada ? "opacity-60 grayscale" : ""}`} />
                     {/* botão na faixa preta da base da arte */}
                     <div className="absolute inset-x-0 bottom-[5%] flex justify-center px-[7%]">
@@ -272,18 +272,6 @@ export function ClasesApp({ agoraServidor }: { agoraServidor: number }) {
         </div>
       </section>
 
-      {/* Barra fixa no celular: a ação principal de agora */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#0f100f]/95 px-4 pt-3 backdrop-blur sm:hidden" style={{ paddingBottom: "max(12px, env(safe-area-inset-bottom))" }}>
-        {aoVivo ? (
-          <Acao c={aoVivo.c} estado="vivo" cheio />
-        ) : pend && pend.etapa === 1 ? (
-          <a href="/jornada" className={`${btnVerde} w-full`}>Ingresar palabra clave de la Clase {pend.aula}</a>
-        ) : jogo === null ? (
-          <a href="/jornada" className={`${btnVerde} w-full`}>Participar del sorteo</a>
-        ) : (
-          <Acao c={destaque.c} estado={destaque.estado} cheio />
-        )}
-      </div>
     </>
   )
 }
