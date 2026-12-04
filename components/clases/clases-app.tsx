@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
+import Image from "next/image"
 import { CLASES, DURACAO_VIVO_MIN, type Clase } from "./conteudo"
 
 /**
@@ -146,7 +147,7 @@ export function ClasesApp({ agoraServidor }: { agoraServidor: number }) {
   return (
     <>
       {/* Destaque: o que está acontecendo agora */}
-      <section className="mx-auto mt-8 max-w-3xl px-5">
+      <section className="mx-auto mt-8 max-w-3xl px-6 sm:px-8">
         <div
           className={`rounded-2xl border p-5 sm:p-6 ${destaque.estado === "vivo" ? "border-[#ff3b3b]/60 bg-[#ff3b3b]/[0.07]" : "border-[#00D084]/40 bg-[#00D084]/[0.05]"}`}
         >
@@ -177,7 +178,7 @@ export function ClasesApp({ agoraServidor }: { agoraServidor: number }) {
       </section>
 
       {/* Sorteo / palabra clave */}
-      <section id="sorteo" className="mx-auto mt-6 max-w-3xl scroll-mt-6 px-5">
+      <section id="sorteo" className="mx-auto mt-6 max-w-3xl scroll-mt-6 px-6 sm:px-8">
         <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#161816] p-5 sm:p-6">
           <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-[#00D084]/20 blur-3xl" aria-hidden />
           <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-[#00D084]">Sorteo de las clases</p>
@@ -222,22 +223,28 @@ export function ClasesApp({ agoraServidor }: { agoraServidor: number }) {
       </section>
 
       {/* Clases y repeticiones */}
-      <section id="repeticiones" className="mx-auto mt-14 max-w-5xl scroll-mt-6 px-5">
+      <section id="repeticiones" className="mx-auto mt-14 max-w-6xl scroll-mt-6 px-6 sm:px-8">
         <h2 className="text-center text-[26px] font-extrabold uppercase text-[#00ad5c] sm:text-4xl">Repeticiones</h2>
         <p className="mx-auto mt-2 max-w-xl text-center text-[15px] text-white/70">
           ¿Te perdiste una clase? Mirala acá. La palabra clave también está en la repetición.
         </p>
-        <div className="mt-8 grid gap-4 sm:grid-cols-2">
+        <div className="mx-auto mt-8 grid max-w-sm gap-6 sm:max-w-none sm:grid-cols-2 lg:grid-cols-4">
           {lista.map(({ c, estado }) => {
             const feito = jogo?.aulas.find((a) => a.aula === c.n)?.etapas.filter((e) => e.status === "ganho").length
             return (
               <article
                 key={c.n}
-                className={`flex flex-col gap-4 rounded-2xl border p-5 ${estado === "vivo" ? "border-[#ff3b3b]/60" : estado === "repeticion" ? "border-[#00D084]/30" : "border-white/10"} bg-[#161816]`}
+                className={`flex flex-col gap-4 rounded-2xl border p-4 sm:p-5 ${estado === "vivo" ? "border-[#ff3b3b]/60" : estado === "repeticion" ? "border-[#00D084]/30" : "border-white/10"} bg-[#161816]`}
               >
+                {c.img && (
+                  <div className="relative aspect-[484/740] w-full overflow-hidden rounded-xl border border-[#00D084]/35">
+                    <Image src={c.img} alt={`${c.titulo}: ${c.tema}`} fill sizes="(min-width: 1024px) 260px, (min-width: 640px) 45vw, 340px" className="object-cover" />
+                    <span className="absolute left-2 top-2"><Selo estado={estado} /></span>
+                  </div>
+                )}
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#00D084]/10 text-xl font-extrabold text-[#00D084]">{c.n}</span>
+                    {!c.img && <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#00D084]/10 text-xl font-extrabold text-[#00D084]">{c.n}</span>}
                     <div>
                       <h3 className="text-lg font-extrabold text-white">{c.titulo}</h3>
                       <p className="text-[13px] text-white/60">
@@ -245,9 +252,9 @@ export function ClasesApp({ agoraServidor }: { agoraServidor: number }) {
                       </p>
                     </div>
                   </div>
-                  <Selo estado={estado} />
+                  {!c.img && <Selo estado={estado} />}
                 </div>
-                {c.tema && <p className="text-[15px] text-white/80">{c.tema}</p>}
+                {c.tema && !c.img && <p className="text-[15px] text-white/80">{c.tema}</p>}
                 {typeof feito === "number" && estado !== "proxima" && (
                   <p className="text-[13px] text-white/70">
                     Tus chances en esta clase: <b className="text-[#00D084]">{feito}/3</b>

@@ -5,17 +5,18 @@
  * assistir ao vivo (durante) e ver a repetição (depois) — o YouTube transforma o live em gravação.
  * Link vazio ("") → o botão mostra "Link disponible pronto".
  * inicio: horário de início em UTC. 20:00 de Montevideo = 23:00 UTC. null → "Fecha por confirmar".
+ * img: arte da aula (public/images/clases, 484x740, já sem a borda verde da arte original). Sem img → cartão só com o número.
  * O estado de cada aula (próxima / en vivo / repetición) muda sozinho pelo horário.
  */
-export type Clase = { n: number; titulo: string; tema: string; inicio: string | null; youtube: string; final?: boolean }
+export type Clase = { n: number; titulo: string; tema: string; inicio: string | null; youtube: string; img?: string; final?: boolean }
 
 export const DURACAO_VIVO_MIN = 150 // depois do início, por quanto tempo a aula aparece como "EN VIVO"
 
 export const CLASES: Clase[] = [
   { n: 1, titulo: "Clase 1", tema: "", inicio: "2026-12-08T23:00:00Z", youtube: "" },
-  { n: 2, titulo: "Clase 2", tema: "", inicio: "2026-12-09T23:00:00Z", youtube: "" },
-  { n: 3, titulo: "Clase 3", tema: "", inicio: "2026-12-10T23:00:00Z", youtube: "" },
-  { n: 4, titulo: "Clase 4", tema: "", inicio: null, youtube: "", final: true },
+  { n: 2, titulo: "Clase 2", tema: "El método para generar 500 a 2.000 USD al mes", inicio: "2026-12-09T23:00:00Z", youtube: "", img: "/images/clases/clase-2.webp" },
+  { n: 3, titulo: "Clase 3", tema: "Cómo aplicar el método para generar ingresos recurrentes", inicio: "2026-12-10T23:00:00Z", youtube: "", img: "/images/clases/clase-3.webp" },
+  { n: 4, titulo: "Clase 4", tema: "Cómo personas comunes aplicaron el método y cambiaron su vida", inicio: null, youtube: "", img: "/images/clases/clase-4.webp", final: true },
 ]
 
 export const AJUDA = {

@@ -43,7 +43,7 @@ const ajuda = "flex min-h-14 items-center justify-center gap-2 rounded-xl border
 export default function ClasesPage() {
   return (
     <main className={`${mont.variable} min-h-screen bg-[#121312] pb-28 text-white sm:pb-16`} style={{ fontFamily: "var(--font-mont), Montserrat, system-ui, sans-serif" }}>
-      <header className="mx-auto max-w-3xl px-5 pt-10 text-center sm:pt-14">
+      <header className="mx-auto max-w-3xl px-6 pt-10 text-center sm:pt-14">
         <p className="text-[12px] font-bold uppercase tracking-[0.22em] text-[#00D084]">La Semana del Inversionista</p>
         <h1 className="mt-3 text-[30px] font-extrabold uppercase leading-tight sm:text-5xl">Clases en vivo y repeticiones</h1>
         <p className="mx-auto mt-3 max-w-xl text-[16px] leading-7 text-white/75">
@@ -54,7 +54,7 @@ export default function ClasesPage() {
       <ClasesApp agoraServidor={Date.now()} />
 
       {/* Material de apoyo (antes "Botones de ayuda") */}
-      <section className="mx-auto mt-14 max-w-3xl px-5">
+      <section className="mx-auto mt-14 max-w-3xl px-6 sm:px-8">
         <h2 className="text-center text-[22px] font-extrabold uppercase text-[#00ad5c] sm:text-3xl">Material de apoyo</h2>
         <div className="mt-6 grid gap-3 sm:grid-cols-3">
           <a href={AJUDA.doc} target="_blank" rel="noreferrer" className={ajuda}>📄 Descargar DOC de herramientas</a>
@@ -68,7 +68,7 @@ export default function ClasesPage() {
         <h2 className="mx-auto max-w-3xl px-5 text-center text-[24px] font-extrabold uppercase leading-tight text-[#00ad5c] sm:text-4xl">
           ¿Quién es Martín Morales y por qué te puede ayudar?
         </h2>
-        <div className="mx-auto mt-10 grid max-w-5xl items-center gap-10 px-5 md:grid-cols-2">
+        <div className="mx-auto mt-10 grid max-w-5xl items-center gap-10 px-6 sm:px-8 md:grid-cols-2">
           <Image src={IMG.martin} alt="Martín Morales" width={800} height={753} sizes="(min-width: 768px) 480px, 90vw" className="mx-auto h-auto w-full max-w-md rounded-2xl" />
           <div className="space-y-4 text-center text-[16px] leading-7 text-white md:text-left">
             {SOBRE_MARTIN.map((p) => (
