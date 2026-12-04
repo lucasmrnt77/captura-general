@@ -24,7 +24,7 @@ export const metadata: Metadata = {
 }
 
 const cta =
-  "inline-flex min-h-14 w-full max-w-md items-center justify-center rounded-xl bg-[#00D084] px-6 py-3 text-center text-[15px] font-extrabold tracking-wide text-black shadow-[0_0_30px_rgba(0,208,132,0.35)] transition hover:brightness-110 sm:text-base ft-pulsa"
+  "inline-flex min-h-14 w-full max-w-[19rem] sm:max-w-sm items-center justify-center rounded-xl bg-[#00D084] px-6 py-3 text-center text-[15px] font-extrabold tracking-wide text-black shadow-[0_0_30px_rgba(0,208,132,0.35)] transition hover:brightness-110 sm:text-base ft-pulsa"
 
 /** **texto** → negrito (com a cor do destaque, quando houver). */
 function Rico({ texto, cor }: { texto: string; cor?: string }) {
@@ -43,7 +43,7 @@ function Rico({ texto, cor }: { texto: string; cor?: string }) {
 
 function Inscribirme() {
   return (
-    <div className="mt-10 flex justify-center px-5">
+    <div className="mt-10 flex justify-center px-6 sm:px-8">
       <a href="#precios" className={cta}>¡QUIERO INSCRIBIRME!</a>
     </div>
   )
@@ -51,7 +51,7 @@ function Inscribirme() {
 
 function Titulo({ children, id }: { children: React.ReactNode; id?: string }) {
   return (
-    <h2 id={id} className="mx-auto max-w-3xl scroll-mt-6 px-5 text-center text-[26px] font-extrabold uppercase leading-tight text-[#00ad5c] sm:text-4xl">
+    <h2 id={id} className="mx-auto max-w-3xl scroll-mt-6 px-6 text-center sm:px-8 text-[26px] font-extrabold uppercase leading-tight text-[#00ad5c] sm:text-4xl">
       {children}
     </h2>
   )
@@ -100,11 +100,11 @@ export default function Formacion() {
       {/* Hero */}
       <section className="relative overflow-hidden pb-16 pt-8 sm:pt-14">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(ellipse_at_top,rgba(0,208,132,0.18),transparent_65%)]" />
-        <div className="relative mx-auto max-w-4xl px-5 text-center">
-          <Image src={IMG.hero} alt="Expert Trader: todo lo que incluye" width={743} height={424} priority sizes="(min-width: 768px) 743px, 90vw" className="mx-auto h-auto w-[88%] max-w-[680px]" />
+        <div className="relative mx-auto max-w-4xl px-6 text-center sm:px-8">
+          <Image src={IMG.hero} alt="Expert Trader: todo lo que incluye" width={743} height={424} priority sizes="(min-width: 768px) 743px, 90vw" className="mx-auto h-auto w-full max-w-[19rem] sm:max-w-[640px]" />
           <h1 className="mx-auto mt-6 max-w-3xl text-[24px] font-normal leading-snug sm:text-4xl sm:leading-tight">
             Aprende <b className="font-bold">el método</b> con el que <b className="font-bold">personas comunes</b> generan entre{" "}
-            <b className="font-bold">500 y 2.000 USD</b> mensuales <span className="text-[#39ffa2]">con el trading</span>
+            <b className="font-bold">500 y 2.000 USD</b> mensuales <b className="font-bold text-[#39ffa2]">con el trading</b>
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-[17px] leading-7 text-white sm:text-lg">
             Un paso a paso real y probado, incluso por personas <b className="font-bold">sin conocimientos previos, con poco tiempo y capital</b>.
@@ -130,15 +130,14 @@ export default function Formacion() {
       {/* Inversión */}
       <section className="bg-[#181818] py-16">
         <Titulo id="precios">Inversión de la formación</Titulo>
-        <div className="mx-5 mt-10 sm:mx-auto sm:max-w-2xl">
-          <div className="rounded-3xl border border-[#00D084]/40 bg-[#1c1c1c] px-5 py-8 text-center shadow-[0_0_60px_rgba(0,208,132,0.12)] sm:p-10">
+        <div className="mx-auto mt-10 max-w-[22rem] px-0 sm:max-w-2xl">
+          <div className="mx-6 rounded-3xl border border-[#00D084]/40 bg-[#1c1c1c] px-6 py-9 text-center sm:mx-8 shadow-[0_0_60px_rgba(0,208,132,0.12)] sm:p-10">
             <Image src={IMG.hero} alt="" width={584} height={333} sizes="(min-width: 640px) 584px, 90vw" className="mx-auto h-auto w-[88%] max-w-[520px]" />
             <h3 className="mt-6 text-[22px] font-semibold uppercase text-[#20d681]">Si ingresas recibes hoy</h3>
-            <ul className="mx-auto mt-6 grid w-fit max-w-full gap-x-8 gap-y-2.5 text-left sm:grid-cols-2">
+            <ul className="mx-auto mt-6 flex flex-col items-center gap-2.5 text-center">
               {RECIBES.map((r) => (
-                <li key={r} className="flex gap-2 text-[15px] leading-6 text-white">
-                  <span aria-hidden="true">✅</span>
-                  {r}
+                <li key={r} className="text-[15px] leading-6 text-white">
+                  <span aria-hidden="true">✅</span> {r}
                 </li>
               ))}
             </ul>
@@ -156,7 +155,7 @@ export default function Formacion() {
                 Al comprar, aceptás nuestros{" "}
                 <a href={TERMOS} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-white">Términos y Condiciones y la Política de Reembolso</a>.
               </p>
-              <Image src={IMG.pagamentos} alt="Medios de pago: Mercado Pago, Visa, Mastercard, American Express, efectivo y transferencia" width={584} height={265} sizes="(min-width: 640px) 420px, 90vw" className="mx-auto mt-6 h-auto w-full max-w-[420px]" />
+              <Image src={IMG.pagamentos} alt="Medios de pago: Mercado Pago, Visa, Mastercard, American Express, efectivo y transferencia" width={584} height={265} sizes="(min-width: 640px) 420px, 90vw" className="mx-auto mt-6 h-auto w-full max-w-[300px] sm:max-w-[380px]" />
             </div>
           </div>
         </div>
@@ -165,7 +164,7 @@ export default function Formacion() {
       {/* Testimonios */}
       <section className="py-16">
         <Titulo>Personas reales que <b>ya lo lograron</b></Titulo>
-        <div className="mx-auto mt-10 max-w-3xl px-5">
+        <div className="mx-auto mt-10 max-w-[22rem] px-6 sm:max-w-3xl sm:px-8">
           <VideoLeve id={VIDEO_DEPOIMENTOS} titulo="Personas reales que ya lo lograron" />
         </div>
         <Inscribirme />
@@ -174,7 +173,7 @@ export default function Formacion() {
       {/* Quién es Martín */}
       <section className="bg-[#181818] py-16">
         <Titulo>¿Quién es Martín Morales y por qué te puede ayudar?</Titulo>
-        <div className="mx-auto mt-10 grid max-w-5xl items-center gap-10 px-5 md:grid-cols-2">
+        <div className="mx-auto mt-10 grid max-w-[22rem] items-center gap-10 px-6 sm:max-w-5xl sm:px-8 md:grid-cols-2">
           <Image src={IMG.martin} alt="Martín Morales" width={800} height={753} sizes="(min-width: 768px) 480px, 90vw" className="mx-auto h-auto w-full max-w-md rounded-2xl" />
           <div className="space-y-4 text-center text-[16px] leading-7 text-white md:text-left">
             {SOBRE_MARTIN.map((p) => (
@@ -189,14 +188,14 @@ export default function Formacion() {
       {/* Nota El País */}
       <section className="py-16">
         <Titulo>Nota en diario uruguayo - El País</Titulo>
-        <a href={NOTA_EL_PAIS} target="_blank" rel="noreferrer" className="group mx-auto mt-10 block max-w-md px-5">
+        <a href={NOTA_EL_PAIS} target="_blank" rel="noreferrer" className="group mx-auto mt-10 block max-w-[22rem] px-6 sm:max-w-md sm:px-8">
           <Image src={IMG.nota} alt="Nota sobre Martín Morales en el diario El País (Uruguay)" width={800} height={956} sizes="(min-width: 640px) 448px, 90vw" className="mx-auto h-auto w-full rounded-2xl border border-white/10 transition group-hover:border-[#00D084]/60" />
           <p className="mt-4 text-center text-sm font-semibold tracking-wide text-white">TOCA PARA ACCEDER A LA NOTA</p>
         </a>
         <Inscribirme />
       </section>
 
-      <footer className="border-t border-white/5 px-5 py-8 text-center text-xs text-zinc-500">
+      <footer className="border-t border-white/5 px-6 py-8 text-center text-xs text-zinc-500">
         © Trader de Elite · <a href={TERMOS} target="_blank" rel="noreferrer" className="underline underline-offset-2">Términos y Condiciones</a>
       </footer>
     </main>
