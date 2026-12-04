@@ -45,7 +45,7 @@ export const REGALOS: Item[] = [
   { img: "/images/formacion/biblioteca-libros.webp", titulo: "Biblioteca de libros", texto: "Accede a la biblioteca de libros que me cambiaron la vida, tanto de trading, desarrollo personal como mentalidad.", valor: "Valorado en $190 USD" },
   { img: "/images/formacion/soporte-platinum.webp", titulo: "Soporte Platinum", texto: "Tendrás acceso a un número de soporte exclusivo donde te acompañaré yo y mi equipo en todo el proceso.", valor: "Valor: incalculable" },
   { img: "/images/formacion/canal-vip.webp", titulo: "Canal VIP", texto: "Recibí en tiempo real las noticias que afectan al mercado, actualizaciones exclusivas y el acceso a avisos de las clases en vivo para nunca quedarte atrás.", valor: "Valor: incalculable" },
-  { img: `${WP}/2025/07/3-min.png`, titulo: "Reto: Consistencia Real", texto: "Forma parte de un reto diseñado para ayudarte a desarrollar la habilidad más importante en el trading: la consistencia.", valor: "Valor: incalculable" },
+  { img: "/images/formacion/reto-consistencia.webp", titulo: "Reto: Consistencia Real", texto: "Forma parte de un reto diseñado para ayudarte a desarrollar la habilidad más importante en el trading: la consistencia.", valor: "Valor: incalculable" },
   { img: "/images/formacion/prueba-fondeo-25000.webp", titulo: "Prueba fondeada de 25.000 USD", texto: "**Las primeras 30** personas acceden a una prueba de fondeo por 25.000 USD.", valor: "Valorado en $100 USD" },
 ]
 
