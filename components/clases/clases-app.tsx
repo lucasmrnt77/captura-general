@@ -7,7 +7,7 @@ import { CLASES, DURACAO_VIVO_MIN, type Clase } from "./conteudo"
 /**
  * Parte viva de /clases: estado de cada aula pelo horário (próxima / en vivo / repetición),
  * cartão do sorteo com as chances de quem já jogou (cookie da /jornada) e barra fixa no celular
- * com a única ação que importa agora. Horários no fuso da pessoa (IP → /api/get-country; sem ele, o do aparelho).
+ * com a única ação que importa agora. Horários fixos: 20:00 em UY/AR/CL e 18:00 em Miami (data no calendário de Montevidéu).
  */
 
 type Estado = "proxima" | "vivo" | "repeticion" | "sin_fecha"
@@ -18,33 +18,6 @@ type Jogo = { nome?: string | null; pontos: number; total: number; aulas: AulaJ[
 const ROTULO_ETAPA = ["la palabra clave", "el desafío", "el aviso de la próxima clase"]
 
 /* ── tempo ─────────────────────────────────────────────── */
-let fusoCache: Promise<string> | null = null
-function useFuso() {
-  const [fuso, setFuso] = useState("America/Montevideo")
-  useEffect(() => {
-    let local = "America/Montevideo"
-    try {
-      local = Intl.DateTimeFormat().resolvedOptions().timeZone || local
-    } catch {
-      /* fica Montevideo */
-    }
-    setFuso(local)
-    fusoCache ??= fetch("/api/get-country")
-      .then((r) => r.json())
-      .then((d) => (typeof d.timezone === "string" && d.timezone ? d.timezone : local))
-      .catch(() => local)
-    fusoCache.then((f) => {
-      try {
-        new Intl.DateTimeFormat("es", { timeZone: f })
-        setFuso(f)
-      } catch {
-        /* fuso inválido */
-      }
-    })
-  }, [])
-  return fuso
-}
-
 function useAgora(inicial: number) {
   const [agora, setAgora] = useState(inicial)
   useEffect(() => {
@@ -55,14 +28,24 @@ function useAgora(inicial: number) {
   return agora
 }
 
-function quando(t: number, agora: number, fuso: string) {
-  const dia = (x: number) => new Intl.DateTimeFormat("en-CA", { timeZone: fuso, year: "numeric", month: "2-digit", day: "2-digit" }).format(x)
-  const hora = new Intl.DateTimeFormat("es", { timeZone: fuso, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(t)
-  if (dia(t) === dia(agora)) return `Hoy a las ${hora} h`
-  if (dia(t) === dia(agora + 86_400_000)) return `Mañana a las ${hora} h`
-  const semana = new Intl.DateTimeFormat("es", { timeZone: fuso, weekday: "long" }).format(t)
-  const dm = new Intl.DateTimeFormat("es", { timeZone: fuso, day: "2-digit", month: "2-digit" }).format(t)
-  return `${semana[0].toUpperCase()}${semana.slice(1)} ${dm} a las ${hora} h`
+/* Todas as aulas: 20:00 em Uruguai, Argentina e Chile; 18:00 em Miami. Data no calendário de Montevidéu. */
+const UY = "America/Montevideo"
+function diaUy(t: number, agora?: number) {
+  const d = (x: number) => new Intl.DateTimeFormat("en-CA", { timeZone: UY, year: "numeric", month: "2-digit", day: "2-digit" }).format(x)
+  if (agora !== undefined && d(t) === d(agora)) return "Hoy"
+  if (agora !== undefined && d(t) === d(agora + 86_400_000)) return "Mañana"
+  const semana = new Intl.DateTimeFormat("es", { timeZone: UY, weekday: "long" }).format(t)
+  const dm = new Intl.DateTimeFormat("es", { timeZone: UY, day: "numeric", month: "numeric" }).format(t)
+  return `${semana[0].toUpperCase()}${semana.slice(1)} ${dm}`
+}
+function Horarios({ className = "" }: { className?: string }) {
+  return (
+    <p className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-white/75 ${className}`}>
+      <span><span aria-hidden>🇺🇾 🇦🇷 🇨🇱</span> <b className="text-white">20:00 h</b> <span className="sr-only">Uruguay, Argentina y Chile</span></span>
+      <span className="text-white/25" aria-hidden>|</span>
+      <span><span aria-hidden>🇺🇸</span> <b className="text-white">18:00 h</b> Miami</span>
+    </p>
+  )
 }
 
 function falta(t: number, agora: number) {
@@ -103,25 +86,81 @@ function proximaEtapa(j: Jogo) {
 }
 
 /* ── UI ────────────────────────────────────────────────── */
-const btn =
-  "inline-flex min-h-12 items-center justify-center rounded-xl px-5 py-3 text-center text-[14px] font-extrabold uppercase tracking-wide transition"
+const btnBase = "inline-flex items-center justify-center rounded-xl text-center font-extrabold uppercase tracking-wide transition"
+const btn = `${btnBase} min-h-12 px-5 py-3 text-[14px]`
 const btnVerde = `${btn} bg-[#00D084] text-black shadow-[0_0_24px_rgba(0,208,132,0.35)] hover:brightness-110`
 const btnVermelho = `${btn} bg-[#ff3b3b] text-white shadow-[0_0_24px_rgba(255,59,59,0.4)] hover:brightness-110`
 const btnContorno = `${btn} border border-white/20 text-white hover:border-[#00D084]/70`
 const btnOff = `${btn} cursor-default border border-white/10 text-white/40`
 
-function Acao({ c, estado, cheio = false }: { c: Clase; estado: Estado; cheio?: boolean }) {
+/** Onda pulsando atrás do botão (só na aula do momento). */
+/* Halo que respira em volta do botão (sem aumentar o botão nem vazar do cartão). */
+const KEYFRAMES = `@keyframes clpulso{0%{box-shadow:0 0 0 0 rgba(var(--pulso),.55)}70%{box-shadow:0 0 0 10px rgba(var(--pulso),0)}100%{box-shadow:0 0 0 0 rgba(var(--pulso),0)}}`
+const pulsa = "animate-[clpulso_1.8s_ease-out_infinite] motion-reduce:animate-none"
+
+function Acao({ c, estado, cheio = false, atual = false, bloqueio, compacto = false }: { c: Clase; estado: Estado; cheio?: boolean; atual?: boolean; bloqueio?: string; compacto?: boolean }) {
+  if (compacto) return <AcaoArte c={c} estado={estado} atual={atual} bloqueio={bloqueio} />
   const w = cheio ? "w-full" : "w-full sm:w-auto"
+  if (bloqueio) return <span className={`${btn} ${w} cursor-default border border-white/10 bg-[#2a2c2a]/90 text-white/55`}>🔒 {bloqueio}</span>
   if (!c.youtube) return <span className={`${btnOff} ${w}`}>Link disponible pronto</span>
   const props = { href: c.youtube, target: "_blank", rel: "noreferrer" }
   if (estado === "vivo")
     return (
-      <a {...props} className={`${btnVermelho} ${w}`}>
+      <a {...props} className={`${btnVermelho} ${w} ${pulsa}`} style={{ ["--pulso" as string]: "255,59,59" }}>
         <span className="mr-2 inline-block h-2.5 w-2.5 animate-pulse rounded-full bg-white" aria-hidden /> Entrar al vivo
       </a>
     )
   if (estado === "repeticion") return <a {...props} className={`${btnVerde} ${w}`}>▶ Ver repetición</a>
+  if (atual)
+    return (
+      <a {...props} className={`${btnVerde} ${w} ${pulsa}`} style={{ ["--pulso" as string]: "0,208,132" }}>
+        🔔 Activar recordatorio
+      </a>
+    )
   return <a {...props} className={`${btnContorno} ${w}`}>🔔 Activar recordatorio</a>
+}
+
+/** Botão sobre a arte: pílula larga com halo verde-escuro (como a página original), na faixa preta da base. */
+function AcaoArte({ c, estado, atual, bloqueio }: { c: Clase; estado: Estado; atual: boolean; bloqueio?: string }) {
+  const pilula =
+    "flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 text-center text-[13px] font-extrabold uppercase tracking-wide transition lg:min-h-10 lg:text-[12px] lg:tracking-normal"
+  const halo = (cor: string, pulsar: boolean, rgb?: string) => ({
+    className: `block w-full rounded-full p-1.5 ${cor} ${pulsar ? pulsa : ""}`,
+    style: rgb ? { ["--pulso" as string]: rgb } : undefined,
+  })
+  if (bloqueio)
+    return (
+      <span {...halo("bg-white/[0.06]", false)}>
+        <span className={`${pilula} cursor-default bg-[#2b2d2b] text-white/55`}>🔒 {bloqueio}</span>
+      </span>
+    )
+  if (!c.youtube)
+    return (
+      <span {...halo("bg-white/[0.06]", false)}>
+        <span className={`${pilula} cursor-default bg-[#2b2d2b] text-white/55`}>Link disponible pronto</span>
+      </span>
+    )
+  const props = { href: c.youtube, target: "_blank", rel: "noreferrer" }
+  if (estado === "vivo")
+    return (
+      <span {...halo("bg-[#ff3b3b]/20", true, "255,59,59")}>
+        <a {...props} className={`${pilula} bg-[#ff3b3b] text-white hover:brightness-110`}>
+          <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-white" aria-hidden /> Entrar al vivo
+        </a>
+      </span>
+    )
+  const verde = `${pilula} bg-[#00D084] text-black hover:brightness-110`
+  if (estado === "repeticion")
+    return (
+      <span {...halo("bg-[#00D084]/15", false)}>
+        <a {...props} className={verde}>▶ Ver repetición</a>
+      </span>
+    )
+  return (
+    <span {...halo("bg-[#00D084]/15", atual, "0,208,132")}>
+      <a {...props} className={atual ? verde : `${pilula} border border-white/25 bg-black/60 text-white`}>🔔 Activar recordatorio</a>
+    </span>
+  )
 }
 
 function Selo({ estado }: { estado: Estado }) {
@@ -134,7 +173,6 @@ function Selo({ estado }: { estado: Estado }) {
 
 export function ClasesApp({ agoraServidor }: { agoraServidor: number }) {
   const agora = useAgora(agoraServidor)
-  const fuso = useFuso()
   const jogo = useJogo()
 
   const lista = useMemo(() => CLASES.map((c) => ({ c, estado: estadoDe(c, agora) })), [agora])
@@ -161,7 +199,7 @@ export function ClasesApp({ agoraServidor }: { agoraServidor: number }) {
               </h2>
               <p className="mt-1 text-[15px] text-white/80">
                 {destaque.estado === "proxima" && destaque.c.inicio
-                  ? `${quando(Date.parse(destaque.c.inicio), agora, fuso)}${falta(Date.parse(destaque.c.inicio), agora) ? ` · empieza ${falta(Date.parse(destaque.c.inicio), agora)}` : ""}`
+                  ? `${diaUy(Date.parse(destaque.c.inicio), agora)}${falta(Date.parse(destaque.c.inicio), agora) ? ` · empieza ${falta(Date.parse(destaque.c.inicio), agora)}` : ""}`
                   : destaque.estado === "vivo"
                     ? "Entrá ahora y anotá la palabra clave que Martín dice en la clase."
                     : destaque.estado === "repeticion"
@@ -173,7 +211,7 @@ export function ClasesApp({ agoraServidor }: { agoraServidor: number }) {
               <Acao c={destaque.c} estado={destaque.estado} />
             </div>
           </div>
-          <p className="mt-3 text-[12px] text-white/50">Horarios en tu zona horaria.</p>
+          {destaque.c.inicio && destaque.estado !== "repeticion" && <Horarios className="mt-3" />}
         </div>
       </section>
 
@@ -223,7 +261,8 @@ export function ClasesApp({ agoraServidor }: { agoraServidor: number }) {
       </section>
 
       {/* Clases y repeticiones */}
-      <section id="repeticiones" className="mx-auto mt-14 max-w-6xl scroll-mt-6 px-6 sm:px-8">
+      <style>{KEYFRAMES}</style>
+      <section id="repeticiones" className="mx-auto mt-14 max-w-[1240px] scroll-mt-6 px-6 sm:px-8">
         <h2 className="text-center text-[26px] font-extrabold uppercase text-[#00ad5c] sm:text-4xl">Repeticiones</h2>
         <p className="mx-auto mt-2 max-w-xl text-center text-[15px] text-white/70">
           ¿Te perdiste una clase? Mirala acá. La palabra clave también está en la repetición.
@@ -231,15 +270,23 @@ export function ClasesApp({ agoraServidor }: { agoraServidor: number }) {
         <div className="mx-auto mt-8 grid max-w-sm gap-6 sm:max-w-none sm:grid-cols-2 lg:grid-cols-4">
           {lista.map(({ c, estado }) => {
             const feito = jogo?.aulas.find((a) => a.aula === c.n)?.etapas.filter((e) => e.status === "ganho").length
+            // Aula do momento: a que está ao vivo ou, se nenhuma, a próxima. As futuras depois dela ficam bloqueadas (cinza).
+            const atual = c.n === (aoVivo ?? proxima)?.c.n
+            const bloqueada = (estado === "proxima" || estado === "sin_fecha") && !atual
+            const bloqueio = bloqueada ? (c.inicio ? `Se libera el ${diaUy(Date.parse(c.inicio)).split(" ")[1]}` : "Próximamente") : undefined
             return (
               <article
                 key={c.n}
-                className={`flex flex-col gap-4 rounded-2xl border p-4 sm:p-5 ${estado === "vivo" ? "border-[#ff3b3b]/60" : estado === "repeticion" ? "border-[#00D084]/30" : "border-white/10"} bg-[#161816]`}
+                className={`flex flex-col gap-4 rounded-2xl border p-4 sm:p-5 lg:p-4 ${estado === "vivo" ? "border-[#ff3b3b]/60" : atual ? "border-[#00D084]/60" : estado === "repeticion" ? "border-[#00D084]/30" : "border-white/10"} bg-[#161816]`}
               >
                 {c.img && (
-                  <div className="relative aspect-[484/740] w-full overflow-hidden rounded-xl border border-[#00D084]/35">
-                    <Image src={c.img} alt={`${c.titulo}: ${c.tema}`} fill sizes="(min-width: 1024px) 260px, (min-width: 640px) 45vw, 340px" className="object-cover" />
+                  <div className={`relative aspect-[484/740] w-full overflow-hidden rounded-xl border ${bloqueada ? "border-white/10" : "border-[#00D084]/35"}`}>
+                    <Image src={c.img} alt={`${c.titulo}: ${c.tema}`} fill sizes="(min-width: 1024px) 260px, (min-width: 640px) 45vw, 340px" className={`object-cover ${bloqueada ? "opacity-60 grayscale" : ""}`} />
                     <span className="absolute left-2 top-2"><Selo estado={estado} /></span>
+                    {/* botão na faixa preta da base da arte */}
+                    <div className="absolute inset-x-0 bottom-[5%] flex justify-center px-[7%]">
+                      <Acao c={c} estado={estado} cheio atual={atual} bloqueio={bloqueio} compacto />
+                    </div>
                   </div>
                 )}
                 <div className="flex items-start justify-between gap-3">
@@ -247,13 +294,12 @@ export function ClasesApp({ agoraServidor }: { agoraServidor: number }) {
                     {!c.img && <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#00D084]/10 text-xl font-extrabold text-[#00D084]">{c.n}</span>}
                     <div>
                       <h3 className="text-lg font-extrabold text-white">{c.titulo}</h3>
-                      <p className="text-[13px] text-white/60">
-                        {c.inicio ? quando(Date.parse(c.inicio), agora, fuso) : "Fecha por confirmar"}
-                      </p>
+                      <p className="text-[13px] text-white/60">{c.inicio ? diaUy(Date.parse(c.inicio), agora) : "Fecha por confirmar"}</p>
                     </div>
                   </div>
                   {!c.img && <Selo estado={estado} />}
                 </div>
+                {c.inicio && <Horarios />}
                 {c.tema && !c.img && <p className="text-[15px] text-white/80">{c.tema}</p>}
                 {typeof feito === "number" && estado !== "proxima" && (
                   <p className="text-[13px] text-white/70">
@@ -261,9 +307,11 @@ export function ClasesApp({ agoraServidor }: { agoraServidor: number }) {
                   </p>
                 )}
                 {c.final && <p className="text-[13px] text-white/70">Última clase: el cierre del evento y el sorteo final.</p>}
-                <div className="mt-auto">
-                  <Acao c={c} estado={estado} cheio />
-                </div>
+                {!c.img && (
+                  <div className="mt-auto">
+                    <Acao c={c} estado={estado} cheio atual={atual} bloqueio={bloqueio} />
+                  </div>
+                )}
               </article>
             )
           })}
