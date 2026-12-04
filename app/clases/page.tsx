@@ -43,9 +43,9 @@ const ajuda = "flex min-h-14 items-center justify-center gap-2 rounded-xl border
 export default function ClasesPage() {
   return (
     <main className={`${mont.variable} min-h-screen bg-[#121312] pb-28 text-white sm:pb-16`} style={{ fontFamily: "var(--font-mont), Montserrat, system-ui, sans-serif" }}>
-      <header className="mx-auto max-w-3xl px-6 pt-10 text-center sm:pt-14">
+      <header className="mx-auto max-w-3xl px-6 pt-8 text-center sm:pt-12">
         <p className="text-[12px] font-bold uppercase tracking-[0.22em] text-[#00D084]">La Semana del Inversionista</p>
-        <h1 className="mt-3 text-[30px] font-extrabold uppercase leading-tight sm:text-5xl">Repeticiones de las clases</h1>
+        <h1 className="mt-2 text-[26px] font-extrabold uppercase leading-tight sm:text-4xl">Repeticiones de las clases</h1>
       </header>
 
       <ClasesApp agoraServidor={Date.now()} />

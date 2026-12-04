@@ -184,39 +184,8 @@ export function ClasesApp({ agoraServidor }: { agoraServidor: number }) {
 
   return (
     <>
-      {/* Destaque: o que está acontecendo agora */}
-      <section className="mx-auto mt-7 max-w-3xl px-6 sm:px-8">
-        <div
-          className={`rounded-2xl border p-4 sm:p-5 ${destaque.estado === "vivo" ? "border-[#ff3b3b]/60 bg-[#ff3b3b]/[0.07]" : "border-[#00D084]/40 bg-[#00D084]/[0.05]"}`}
-        >
-          <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-white/60">
-            {destaque.estado === "vivo" ? "Ahora" : destaque.estado === "proxima" ? "Próxima clase" : destaque.estado === "repeticion" ? "Última clase" : "Próxima clase"}
-          </p>
-          <div className="mt-2 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2 className="text-xl font-extrabold text-white sm:text-2xl">
-                {destaque.estado === "vivo" ? `¡Estamos en vivo! ${destaque.c.titulo}` : destaque.c.titulo}
-              </h2>
-              <p className="mt-1 text-[14px] text-white/80">
-                {destaque.estado === "proxima" && destaque.c.inicio
-                  ? `${diaUy(Date.parse(destaque.c.inicio), agora)}${falta(Date.parse(destaque.c.inicio), agora) ? ` · empieza ${falta(Date.parse(destaque.c.inicio), agora)}` : ""}`
-                  : destaque.estado === "vivo"
-                    ? "Entrá ahora y anotá la palabra clave que Martín dice en la clase."
-                    : destaque.estado === "repeticion"
-                      ? "Mirala completa y buscá la palabra clave para sumar tu chance."
-                      : "Te avisamos por WhatsApp apenas tengamos la fecha."}
-              </p>
-            </div>
-            <div className="sm:shrink-0">
-              <Acao c={destaque.c} estado={destaque.estado} />
-            </div>
-          </div>
-          {destaque.c.inicio && destaque.estado !== "repeticion" && <Horarios className="mt-3" />}
-        </div>
-      </section>
-
       {/* Sorteo: chamada simples para a palavra-chave */}
-      <section id="sorteo" className="mx-auto mt-6 max-w-3xl scroll-mt-6 px-6 text-center sm:px-8">
+      <section id="sorteo" className="mx-auto mt-7 max-w-3xl scroll-mt-6 px-6 text-center sm:px-8">
         <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-white/70">Participá del sorteo de una cuenta de 25.000 USD</p>
         <a href="/jornada" className={`${btnVerde} ${pulsa} mt-3 w-full max-w-[19rem] sm:max-w-sm`} style={{ ["--pulso" as string]: "0,208,132" }}>
           {pend && pend.etapa !== 1 ? "Seguir sumando chances" : "Ingresá la palabra clave"}
@@ -228,10 +197,31 @@ export function ClasesApp({ agoraServidor }: { agoraServidor: number }) {
         )}
       </section>
 
+      {/* Próxima clase / ao vivo: uma faixa compacta */}
+      <section className="mx-auto mt-6 max-w-3xl px-6 sm:px-8">
+        <div
+          className={`flex flex-col items-center gap-3 rounded-2xl border px-4 py-3.5 text-center sm:flex-row sm:justify-between sm:text-left ${destaque.estado === "vivo" ? "border-[#ff3b3b]/60 bg-[#ff3b3b]/[0.07]" : "border-[#00D084]/40 bg-[#00D084]/[0.05]"}`}
+        >
+          <div>
+            <p className="text-[15px] font-extrabold text-white">
+              {destaque.estado === "vivo" ? `🔴 ¡Estamos en vivo! ${destaque.c.titulo}` : destaque.estado === "repeticion" ? `Última clase: ${destaque.c.titulo}` : `Próxima clase: ${destaque.c.titulo}`}
+              {destaque.estado === "proxima" && destaque.c.inicio && <span className="font-normal text-white/70"> · {diaUy(Date.parse(destaque.c.inicio), agora)}</span>}
+            </p>
+            {destaque.c.inicio && destaque.estado === "proxima" && <Horarios className="mt-1 justify-center sm:justify-start" />}
+          </div>
+          <div className="shrink-0">
+            <Acao c={destaque.c} estado={destaque.estado} />
+          </div>
+        </div>
+      </section>
+
       {/* Clases y repeticiones */}
       <style>{KEYFRAMES}</style>
-      <section id="repeticiones" className="mx-auto mt-9 max-w-[1240px] scroll-mt-6 px-6 sm:px-8">
-        <h2 className="sr-only">Repeticiones de las clases</h2>
+      {/* Faixa "REPETICIONES" bem visível (como na página original) */}
+      <div id="repeticiones" className="mt-10 scroll-mt-0 bg-white py-4 text-center">
+        <h2 className="text-[26px] font-extrabold uppercase tracking-wide text-[#00ad5c] sm:text-4xl">Repeticiones</h2>
+      </div>
+      <section className="mx-auto mt-8 max-w-[1240px] px-6 sm:px-8">
         <div className="mx-auto grid max-w-sm gap-6 sm:max-w-none sm:grid-cols-2 lg:grid-cols-4">
           {lista.map(({ c, estado }) => {
             const feito = jogo?.aulas.find((a) => a.aula === c.n)?.etapas.filter((e) => e.status === "ganho").length
