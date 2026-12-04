@@ -87,7 +87,7 @@ export default function Formacion() {
       <section className="relative overflow-hidden pb-16 pt-8 sm:pt-14">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(ellipse_at_top,rgba(0,208,132,0.18),transparent_65%)]" />
         <div className="relative mx-auto max-w-4xl px-5 text-center">
-          <Image src={IMG.hero} alt="Expert Trader: todo lo que incluye" width={743} height={455} priority sizes="(min-width: 768px) 743px, 90vw" className="mx-auto h-auto w-full max-w-[743px]" />
+          <Image src={IMG.hero} alt="Expert Trader: todo lo que incluye" width={743} height={424} priority sizes="(min-width: 768px) 743px, 90vw" className="mx-auto h-auto w-full max-w-[743px]" />
           <h1 className="mx-auto mt-6 max-w-3xl text-[24px] font-normal leading-snug sm:text-4xl sm:leading-tight">
             Aprende <b className="font-bold">el método</b> con el que <b className="font-bold">personas comunes</b> generan entre{" "}
             <b className="font-bold">500 y 2.000 USD</b> mensuales <span className="text-[#39ffa2]">con el trading</span>
@@ -118,7 +118,7 @@ export default function Formacion() {
         <Titulo id="precios">Inversión de la formación</Titulo>
         <div className="mx-5 mt-10 sm:mx-auto sm:max-w-2xl">
           <div className="rounded-3xl border border-[#00D084]/40 bg-[#1c1c1c] px-5 py-8 text-center shadow-[0_0_60px_rgba(0,208,132,0.12)] sm:p-10">
-            <Image src={IMG.hero} alt="" width={584} height={358} sizes="(min-width: 640px) 584px, 90vw" className="mx-auto h-auto w-full max-w-[584px]" />
+            <Image src={IMG.hero} alt="" width={584} height={333} sizes="(min-width: 640px) 584px, 90vw" className="mx-auto h-auto w-full max-w-[584px]" />
             <h3 className="mt-6 text-[22px] font-semibold uppercase text-[#20d681]">Si ingresas recibes hoy</h3>
             <ul className="mx-auto mt-6 grid w-fit max-w-full gap-x-8 gap-y-2.5 text-left sm:grid-cols-2">
               {RECIBES.map((r) => (

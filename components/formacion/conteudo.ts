@@ -17,7 +17,7 @@ export const NOTA_EL_PAIS =
 export const VIDEO_DEPOIMENTOS = "TMWmWY4ZXSQ"
 
 export const IMG = {
-  hero: `${WP}/2026/03/Todos-los-mock-up-juntos-1-1.png`,
+  hero: "/images/formacion/todos-los-mockups.webp",
   pagamentos: `${WP}/2026/09/CLASE-2-1.png`,
   martin: `${WP}/2024/12/easycapv2-1024x964.webp`,
   nota: `${WP}/2026/05/WhatsApp-Image-2026-05-14-at-09.32.22-857x1024.jpeg`,
