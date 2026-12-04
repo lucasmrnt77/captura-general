@@ -13,10 +13,10 @@ export type Clase = { n: number; titulo: string; tema: string; inicio: string | 
 export const DURACAO_VIVO_MIN = 150 // depois do início, por quanto tempo a aula aparece como "EN VIVO"
 
 export const CLASES: Clase[] = [
-  { n: 1, titulo: "Clase 1", tema: "", inicio: "2026-12-08T23:00:00Z", youtube: "" },
-  { n: 2, titulo: "Clase 2", tema: "El método para generar 500 a 2.000 USD al mes", inicio: "2026-12-09T23:00:00Z", youtube: "", img: "/images/clases/clase-2.webp" },
-  { n: 3, titulo: "Clase 3", tema: "Cómo aplicar el método para generar ingresos recurrentes", inicio: "2026-12-10T23:00:00Z", youtube: "", img: "/images/clases/clase-3.webp" },
-  { n: 4, titulo: "Clase 4", tema: "Cómo personas comunes aplicaron el método y cambiaron su vida", inicio: null, youtube: "", img: "/images/clases/clase-4.webp", final: true },
+  { n: 1, titulo: "Clase 1", tema: "La oportunidad real para generar ingresos extras desde tu casa", inicio: "2026-12-08T23:00:00Z", youtube: "https://youtube.com/live/SLlCWOuDYvM", img: "/images/clases/clase-1.webp" },
+  { n: 2, titulo: "Clase 2", tema: "El método para generar 500 a 2.000 USD al mes", inicio: "2026-12-09T23:00:00Z", youtube: "https://youtube.com/live/sk8Yau6Z6ls", img: "/images/clases/clase-2.webp" },
+  { n: 3, titulo: "Clase 3", tema: "Cómo aplicar el método para generar ingresos recurrentes", inicio: "2026-12-10T23:00:00Z", youtube: "https://youtube.com/live/SvNc1EYdkyE", img: "/images/clases/clase-3.webp" },
+  { n: 4, titulo: "Clase 4", tema: "Cómo personas comunes aplicaron el método y cambiaron su vida", inicio: null, youtube: "https://youtube.com/live/MlV9YFIcBL8", img: "/images/clases/clase-4.webp", final: true },
 ]
 
 export const AJUDA = {
