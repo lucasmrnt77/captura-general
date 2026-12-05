@@ -163,6 +163,24 @@ function AcaoArte({ c, estado, atual, bloqueio }: { c: Clase; estado: Estado; at
   )
 }
 
+/** Embaixo da arte, depois que a aula termina: baixar o material da aula. */
+function Material({ c }: { c: Clase }) {
+  const pilula = "flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 text-center text-[13px] font-extrabold uppercase tracking-wide transition lg:min-h-10 lg:text-[12px] lg:tracking-normal"
+  if (!c.material)
+    return (
+      <span className="block w-full rounded-full bg-white/[0.06] p-1.5">
+        <span className={`${pilula} cursor-default bg-[#2b2d2b] text-white/55`}>Material disponible pronto</span>
+      </span>
+    )
+  return (
+    <span className="block w-full rounded-full bg-white/[0.06] p-1.5">
+      <a href={c.material} target="_blank" rel="noreferrer" className={`${pilula} border border-[#00D084]/60 bg-black text-[#00D084] hover:bg-[#00D084]/10`}>
+        📥 Descargar material
+      </a>
+    </span>
+  )
+}
+
 function Selo({ estado }: { estado: Estado }) {
   const base = "rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider"
   if (estado === "vivo") return <span className={`${base} bg-[#ff3b3b] text-white`}>● En vivo</span>
@@ -254,6 +272,7 @@ export function ClasesApp({ agoraServidor }: { agoraServidor: number }) {
                     </div>
                   </div>
                 )}
+                {estado === "repeticion" && <Material c={c} />}
                 {!c.img && (
                   <div className="flex items-center justify-between gap-3">
                     <h3 className="text-lg font-extrabold text-white">{c.titulo}</h3>
@@ -268,6 +287,7 @@ export function ClasesApp({ agoraServidor }: { agoraServidor: number }) {
                 {!c.img && (
                   <div className="mt-auto">
                     <Acao c={c} estado={estado} cheio atual={atual} bloqueio={bloqueio} />
+                    {estado === "repeticion" && <div className="mt-3"><Material c={c} /></div>}
                   </div>
                 )}
               </article>

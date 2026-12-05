@@ -9,6 +9,7 @@ export type Aula = {
   fecha_em: string | null
   pergunta_fecha_em?: string | null
   aviso_fecha_em?: string | null
+  palavra_libera_em?: string | null // palavra-chave só a partir daqui (aula 4: domingo, na live do sorteo)
   estado: "bloqueada" | "aberta" | "fechada"
   pergunta: string | null
   opcoes: string[]

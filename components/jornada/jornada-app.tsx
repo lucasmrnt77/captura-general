@@ -823,7 +823,7 @@ function Fase({
                   <Pixel nome={sprite} tom={bloqueada ? "cinza" : tomDo(st)} tamanho={30} />
                 </div>
                 <span className={`font-pixel max-w-[64px] text-center text-[7px] leading-[10px] ${st === "ganho" ? "text-[#00D084]" : st === "perdido" ? "text-[#FF5A5A]" : "text-zinc-500"}`}>
-                  {aula.aula === 4 && i === 2 ? "TESORO" : r.nome}
+                  {aula.aula === 4 && i === 2 ? "SORTEO" : r.nome}
                 </span>
               </div>
             )
@@ -851,7 +851,7 @@ function Fase({
 
         {expandida && !bloqueada && (
           <div className="space-y-4 border-t-4 border-black bg-[#181818] px-3 py-4">
-            <div className={etapaFaltando === 1 ? "jr-destaque" : ""}><EtapaPalavra aula={aula} api={api} aoAtualizar={aoAtualizar} /></div>
+            <div className={etapaFaltando === 1 ? "jr-destaque" : ""}><EtapaPalavra aula={aula} api={api} offset={offset} aoAtualizar={aoAtualizar} /></div>
             <div className={etapaFaltando === 2 ? "jr-destaque" : ""}><EtapaPergunta aula={aula} api={api} offset={offset} aoAtualizar={aoAtualizar} /></div>
             <div className={etapaFaltando === 3 ? "jr-destaque" : ""}><EtapaAviso aula={aula} api={api} offset={offset} aoAtualizar={aoAtualizar} /></div>
           </div>
@@ -991,8 +991,12 @@ function TerminaEm({ restante }: { restante: number }) {
   )
 }
 
-function EtapaPalavra({ aula, api, aoAtualizar }: { aula: Aula; api: Api; aoAtualizar: (e: Estado) => void }) {
+function EtapaPalavra({ aula, api, offset, aoAtualizar }: { aula: Aula; api: Api; offset: number; aoAtualizar: (e: Estado) => void }) {
   const st = aula.etapas[0].status
+  const agora = useAgora(offset, 1000)
+  const fuso = useFuso()
+  const liberaPalavra = aula.palavra_libera_em ? new Date(aula.palavra_libera_em).getTime() : null
+  const palavraBloqueada = liberaPalavra !== null && agora < liberaPalavra
   const [palavra, setPalavra] = useState("")
   const [aviso, setAviso] = useState("")
   const [tremer, setTremer] = useState(false)
@@ -1009,6 +1013,8 @@ function EtapaPalavra({ aula, api, aoAtualizar }: { aula: Aula; api: Api; aoAtua
       setAviso(
         r.erro === "sem_tentativas"
           ? ""
+          : r.erro === "palavra_bloqueada"
+            ? "La palabra clave todavía no se liberó."
           : r.erro === "tente_de_novo"
             ? typeof r.restantes === "number"
               ? `Palabra incorrecta. Te ${r.restantes === 1 ? "queda 1 intento" : `quedan ${r.restantes} intentos`} 👀`
@@ -1025,6 +1031,10 @@ function EtapaPalavra({ aula, api, aoAtualizar }: { aula: Aula; api: Api; aoAtua
         <p className="text-sm text-[#FF8A8A]">Usaste tus 3 intentos. Esta chance se perdió, pero todavía podés sumar en los otros pasos.</p>
       ) : fechada ? (
         <p className="text-sm text-zinc-400">Esta etapa ya cerró.</p>
+      ) : palavraBloqueada ? (
+        <p className="text-sm text-zinc-300">
+          🔒 La palabra clave se libera <b className="text-[#FFC83D]">{quandoAula(liberaPalavra!, agora, fuso)}</b>, en la <b className="text-white">live del sorteo</b>.
+        </p>
       ) : (
         <form onSubmit={canjear} className={tremer ? "jr-tremer" : ""}>
           <p className="text-sm text-zinc-300">Escribí la palabra clave que Martín dijo en la clase. Tenés hasta 3 intentos.</p>
@@ -1118,13 +1128,13 @@ function EtapaAviso({ aula, api, offset, aoAtualizar }: { aula: Aula; api: Api; 
   const st = aula.etapas[2].status
   const { enviando, enviar } = useEnvio(api, aula, 3, aoAtualizar)
   const final = aula.aula === 4
-  const rotulo = aula.rotulo_etapa3 ?? (final ? "ABRIR EL TESORO" : "ACTIVAR NOTIFICACION")
+  const rotulo = aula.rotulo_etapa3 ?? (final ? "ACTIVAR NOTIFICACION DE LA LIVE DEL SORTEO" : "ACTIVAR NOTIFICACION")
   // Aviso só antes da próxima live: até aviso_fecha_em (19:30 do dia). Depois não suma o ponto.
   const { restante, encerrou } = usePrazo(aula.aviso_fecha_em, st, offset, api, aoAtualizar)
   const fechada = aula.estado === "fechada" || encerrou
   const perdeuPrazo = st === "perdido" || (st === "pendente" && encerrou)
   return (
-    <CaixaEtapa n={3} titulo={final ? "EL TESORO FINAL" : "AVISO DE LA PROXIMA CLASE"} status={st}>
+    <CaixaEtapa n={3} titulo={final ? "LIVE DEL SORTEO" : "AVISO DE LA PROXIMA CLASE"} status={st}>
       {st === "pendente" && restante !== null && !encerrou && aula.link_etapa3 && <TerminaEm restante={restante} />}
       {perdeuPrazo && !final ? (
         <p className="text-sm text-zinc-400">El aviso se podía activar hasta antes de que empiece la próxima clase.</p>
@@ -1132,7 +1142,7 @@ function EtapaAviso({ aula, api, offset, aoAtualizar }: { aula: Aula; api: Api; 
       <>
       <p className="text-sm text-zinc-300">
         {final
-          ? "Tocá el botón para abrir el tesoro final de la jornada."
+          ? 'El sorteo de la cuenta con 25.000 USD es en vivo. Se abre YouTube: tocá "Notificarme" 🔔 para que te avise cuando empiece.'
           : 'Se abre YouTube: tocá "Notificarme" 🔔 para que te avise cuando empiece la próxima clase.'}
       </p>
       {aula.link_etapa3 ? (
@@ -1145,7 +1155,7 @@ function EtapaAviso({ aula, api, offset, aoAtualizar }: { aula: Aula; api: Api; 
           }}
           className="font-pixel mt-3 flex min-h-[52px] items-center justify-center border-4 border-black bg-[#FFC83D] px-3 text-center text-[9px] leading-4 text-black shadow-[4px_4px_0_#000] active:translate-y-0.5"
         >
-          {final ? "★ " : "🔔 "}
+          {"🔔 "}
           {rotulo}
         </a>
       ) : (
