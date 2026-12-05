@@ -267,12 +267,13 @@ export function ClasesApp({ agoraServidor }: { agoraServidor: number }) {
                   <div className={`relative aspect-[9/16] w-full overflow-hidden rounded-2xl border ${estado === "vivo" ? "border-[#ff3b3b]/70" : bloqueada ? "border-white/10" : atual ? "border-[#00D084]/70" : "border-[#00D084]/35"}`}>
                     <Image src={c.img} alt={`${c.titulo}: ${c.tema}`} fill sizes="(min-width: 1024px) 260px, (min-width: 640px) 45vw, 340px" className={`object-cover ${bloqueada ? "opacity-60 grayscale" : ""}`} />
                     {/* botão na faixa preta da base da arte */}
-                    <div className="absolute inset-x-0 bottom-[5%] flex justify-center px-[7%]">
+                    {/* com material (aula terminada): repetição em cima e material embaixo, os dois dentro da arte */}
+                    <div className={`absolute inset-x-0 flex flex-col items-center gap-1 px-[7%] ${estado === "repeticion" ? "bottom-[3%]" : "bottom-[5%]"}`}>
                       <Acao c={c} estado={estado} cheio atual={atual} bloqueio={bloqueio} compacto />
+                      {estado === "repeticion" && <Material c={c} />}
                     </div>
                   </div>
                 )}
-                {estado === "repeticion" && <Material c={c} />}
                 {!c.img && (
                   <div className="flex items-center justify-between gap-3">
                     <h3 className="text-lg font-extrabold text-white">{c.titulo}</h3>
