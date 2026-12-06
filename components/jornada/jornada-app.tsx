@@ -5,22 +5,7 @@ import { Pixel, type Sprite, type Tom } from "./pixel"
 import { telefoneComPais, telefoneValido } from "@/lib/telefone-pais"
 import { criarDemo, type Api } from "./demo"
 import type { Aula, Estado, Evento, StatusEtapa } from "./tipos"
-
-/* ───────────────────────── países (mesmos da página de captura) ───────────────────────── */
-const PAISES = [
-  { code: "UY", name: "Uruguay", dial: "+598", flag: "\u{1F1FA}\u{1F1FE}", placeholder: "Ej: 099 860 811" },
-  { code: "AR", name: "Argentina", dial: "+54", flag: "\u{1F1E6}\u{1F1F7}", placeholder: "Ej: 11 1111 1111" },
-  { code: "BR", name: "Brasil", dial: "+55", flag: "\u{1F1E7}\u{1F1F7}", placeholder: "11 98765 4321" },
-  { code: "CL", name: "Chile", dial: "+56", flag: "\u{1F1E8}\u{1F1F1}", placeholder: "9 8765 4321" },
-  { code: "PY", name: "Paraguay", dial: "+595", flag: "\u{1F1F5}\u{1F1FE}", placeholder: "981 234567" },
-  { code: "MX", name: "México", dial: "+52", flag: "\u{1F1F2}\u{1F1FD}", placeholder: "55 1234 5678" },
-  { code: "CO", name: "Colombia", dial: "+57", flag: "\u{1F1E8}\u{1F1F4}", placeholder: "300 123 4567" },
-  { code: "PE", name: "Perú", dial: "+51", flag: "\u{1F1F5}\u{1F1EA}", placeholder: "987 654 321" },
-  { code: "EC", name: "Ecuador", dial: "+593", flag: "\u{1F1EA}\u{1F1E8}", placeholder: "99 123 4567" },
-  { code: "VE", name: "Venezuela", dial: "+58", flag: "\u{1F1FB}\u{1F1EA}", placeholder: "412 123 4567" },
-  { code: "US", name: "Estados Unidos", dial: "+1", flag: "\u{1F1FA}\u{1F1F8}", placeholder: "202 555 0123" },
-  { code: "ES", name: "España", dial: "+34", flag: "\u{1F1EA}\u{1F1F8}", placeholder: "612 34 56 78" },
-]
+import { PAISES, salvarLogin, lerLogin, esquecerLogin } from "./login-comum"
 
 /* ───────────────────────── API real (/api/jornada) ───────────────────────── */
 const apiReal: Api = {
@@ -85,27 +70,6 @@ const PREMIO_PADRAO = "La cuenta con 25.000 USD"
 const LINK_JORNADA = "https://eventogeneral.metodoconsistente.com/jornada"
 
 type Celebracao = { tipo: "punto" } | { tipo: "fase"; aula: number; pontos: number } | { tipo: "final"; pontos: number; total: number }
-
-/* Cópia do login no aparelho (além do cookie): se o cookie some, a página entra sozinha de novo. */
-const CHAVE_LOGIN = "jornada_login"
-function salvarLogin(tel: string, nome?: string | null) {
-  try {
-    localStorage.setItem(CHAVE_LOGIN, JSON.stringify({ tel, nome: nome ?? null }))
-  } catch {}
-}
-function lerLogin(): { tel: string; nome: string | null } | null {
-  try {
-    const v = JSON.parse(localStorage.getItem(CHAVE_LOGIN) ?? "null")
-    return v && /^\d{10,15}$/.test(String(v.tel)) ? { tel: String(v.tel), nome: v.nome ? String(v.nome) : null } : null
-  } catch {
-    return null
-  }
-}
-function esquecerLogin() {
-  try {
-    localStorage.removeItem(CHAVE_LOGIN)
-  } catch {}
-}
 
 /* ═════════════════════════════════════════ APP ═════════════════════════════════════════ */
 export function JornadaApp() {

@@ -50,13 +50,17 @@ function responder(dados: Record<string, unknown>, telefone?: string | null, lim
 export async function GET(req: Request) {
   const tel = lerCookie(req)
   if (!tel) return responder({ ok: false, erro: "sem_login" })
-  const r = await painel({ acao: "estado", telefono: tel })
+  // ?extra=<slug>: estado de uma chance extra (página /chance-extra), com o mesmo login
+  const extra = new URL(req.url).searchParams.get("extra")
+  const r = extra
+    ? await painel({ acao: "extra_estado", telefono: tel, slug: extra.slice(0, 40) })
+    : await painel({ acao: "estado", telefono: tel })
   if (r.erro === "nao_entrou" || r.erro === "telefone_invalido") return responder({ ok: false, erro: "sem_login" }, null, true)
   // Renova o cookie a cada visita (mais 60 dias a partir de agora)
   return responder(r, r.ok ? tel : null)
 }
 
-/** POST { acao: "entrar", telefono } | { acao: "perfil", edad, genero } | { acao: "etapa", aula, etapa, valor } | { acao: "salir" } */
+/** POST { acao: "entrar", telefono } | { acao: "perfil", edad, genero } | { acao: "etapa", aula, etapa, valor } | { acao: "extra", slug, valor } | { acao: "salir" } */
 export async function POST(req: Request) {
   let b: Record<string, unknown> = {}
   try {
@@ -88,6 +92,9 @@ export async function POST(req: Request) {
   if (!tel) return responder({ ok: false, erro: "sem_login" })
 
   if (acao === "perfil") return responder(await painel({ acao: "perfil", telefono: tel, edad: b.edad, genero: b.genero }))
+  if (acao === "extra") {
+    return responder(await painel({ acao: "extra", telefono: tel, slug: String(b.slug ?? "").slice(0, 40), valor: b.valor }))
+  }
   if (acao === "etapa") {
     return responder(await painel({ acao: "etapa", telefono: tel, aula: b.aula, etapa: b.etapa, valor: b.valor }))
   }

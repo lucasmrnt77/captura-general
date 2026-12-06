@@ -20,7 +20,7 @@ function loadGtm() {
 export function DeferredTracking() {
   useEffect(() => {
     // Jornada (login) e /formacion (checkout) não são captação: telefone/formulário ali não é lead da página
-    if (/^\/(jornada|formacion|clases)(\/|$)/.test(window.location.pathname)) return
+    if (/^\/(jornada|formacion|clases|chance-extra)(\/|$)/.test(window.location.pathname)) return
     const isThanksPage = ["/gracias", "/gracias-video", "/gracias1-video", "/gracias-video3", "/gracias-video4", "/gracias-a", "/gracias-b", "/gracias-c", "/gracias-v1", "/gracias-v2", "/gracias-v3"].includes(window.location.pathname)
 
     if (isThanksPage) {
