@@ -6,6 +6,8 @@ import { PAISES, salvarLogin, lerLogin, esquecerLogin } from "@/components/jorna
 
 /** Chance extra configurada no painel (tabela jornada_extras). */
 const SLUG = "pre-clase"
+/** YouTube da Clase 1: o mesmo link serve para ativar o lembrete e para assistir ao vivo. */
+const LINK_CLASE_1 = "https://youtube.com/live/SLlCWOuDYvM"
 
 type Extra = {
   slug: string
@@ -348,6 +350,10 @@ function Palavra({
           <p className="mt-2 text-[15px] leading-6 text-white/70">
             Ya estás participando del sorteo de la cuenta con 25.000 USD. Mañana empieza la <b className="text-white">Clase 1</b> (20:00 h UY/AR/CL · 18:00 h Miami): ahí vas a poder sumar más chances.
           </p>
+          <a href={LINK_CLASE_1} target="_blank" rel="noreferrer" className={`${botao} mt-5 gap-2`}>
+            🔔 Activar notificación de la Clase 1
+          </a>
+          <p className="mt-2 text-[12px] text-white/45">Se abre YouTube: tocá &quot;Notificarme&quot; para que te avise cuando empiece.</p>
         </div>
       )}
 
