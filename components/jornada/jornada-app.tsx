@@ -483,7 +483,7 @@ function Painel({
             </div>
             <p className={`font-pixel mt-3 text-xs ${tesouroAberto ? "text-[#FFC83D]" : "text-zinc-500"}`}>{tesouroAberto ? "¡PREMIO DESBLOQUEADO!" : "EL PREMIO"}</p>
             <p className="mt-1 text-center text-sm text-zinc-400">
-              {jornadaFeita ? `Terminaste con ${pontos} de ${total} chances acumuladas.` : "Te espera al final de la clase 4."}
+              {jornadaFeita ? (pontos > total ? `Terminaste con ${pontos} chances acumuladas.` : `Terminaste con ${pontos} de ${total} chances acumuladas.`) : "Te espera al final de la clase 4."}
             </p>
             <div className="mt-3 max-w-xs border-2 border-black bg-[#1b1b1b] px-4 py-3 text-center">
               <p className="font-pixel text-[8px] text-[#FFC83D]">PREMIO</p>
@@ -1193,7 +1193,7 @@ function Celebrar({ c, fechar }: { c: Celebracao; fechar: () => void }) {
           <p className="mt-3 text-zinc-200">¡Completaste todas las clases!</p>
           <p className="font-pixel mt-4 text-2xl text-white tabular-nums">
             {dois(c.pontos)}
-            <span className="text-zinc-500">/{c.total}</span>
+            {c.pontos <= c.total && <span className="text-zinc-500">/{c.total}</span>}
           </p>
           <p className="font-pixel mt-1 text-[8px] text-zinc-400">CHANCES ACUMULADAS</p>
           {c.total - c.pontos === 1 && <p className="mt-3 text-sm font-semibold text-[#FFC83D]">¡Quedaste a 1 chance del máximo!</p>}
