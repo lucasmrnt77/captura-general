@@ -6,6 +6,7 @@ import { telefoneComPais, telefoneValido } from "@/lib/telefone-pais"
 import { criarDemo, type Api } from "./demo"
 import type { Aula, Estado, Evento, StatusEtapa } from "./tipos"
 import { PAISES, salvarLogin, lerLogin, esquecerLogin } from "./login-comum"
+import { AJUDA } from "@/components/clases/conteudo"
 
 /* ───────────────────────── API real (/api/jornada) ───────────────────────── */
 const apiReal: Api = {
@@ -1207,9 +1208,32 @@ function Celebrar({ c, fechar }: { c: Celebracao; fechar: () => void }) {
 /* ═════════════════════════════════════════ BASE VISUAL ═════════════════════════════════════════ */
 function Fundo({ children }: { children: React.ReactNode }) {
   return (
-    <div className="jr-fundo min-h-[100svh] text-white" style={{ fontFamily: "var(--font-exo), system-ui, sans-serif" }}>
+    <div className="jr-fundo min-h-[100svh] pb-20 text-white" style={{ fontFamily: "var(--font-exo), system-ui, sans-serif" }}>
       <style>{CSS}</style>
       {children}
+      <BarraRespaldo />
+    </div>
+  )
+}
+
+/* Barra fixa no rodapé (igual à /clases): grupo de respaldo para quem teve o grupo de WhatsApp suspenso. */
+function BarraRespaldo() {
+  return (
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#FFC83D]/30 bg-[#121312]/95 backdrop-blur-md" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
+      <div className="mx-auto flex max-w-xl items-center gap-3 px-4 py-2.5">
+        <div className="min-w-0 flex-1">
+          <p className="text-[13px] font-bold leading-4 text-[#FFC83D]">⚠️ ¿Problemas con tu grupo?</p>
+          <p className="mt-0.5 text-[12px] leading-4 text-white/65">Entrá al nuevo grupo oficial de WhatsApp.</p>
+        </div>
+        <a
+          href={AJUDA.grupoRespaldo}
+          target="_blank"
+          rel="noreferrer"
+          className="shrink-0 rounded-full bg-[#FFC83D] px-4 py-2.5 text-[13px] font-extrabold uppercase tracking-wide text-black shadow-[0_0_18px_rgba(255,200,61,0.3)] transition hover:brightness-110"
+        >
+          Entrar
+        </a>
+      </div>
     </div>
   )
 }
