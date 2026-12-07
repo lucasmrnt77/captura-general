@@ -40,7 +40,7 @@ function Rico({ texto }: { texto: string }) {
 
 export default function ClasesPage() {
   return (
-    <main className={`${mont.variable} min-h-screen bg-[#121312] pb-16 text-white`} style={{ fontFamily: "var(--font-mont), Montserrat, system-ui, sans-serif" }}>
+    <main className={`${mont.variable} min-h-screen bg-[#121312] pb-28 text-white`} style={{ fontFamily: "var(--font-mont), Montserrat, system-ui, sans-serif" }}>
       <header className="mx-auto max-w-3xl px-6 pt-8 text-center sm:pt-12">
         <p className="text-[12px] font-bold uppercase tracking-[0.22em] text-[#00D084]">La Semana del Inversionista</p>
         <h1 className="mt-2 text-[26px] font-extrabold uppercase leading-tight sm:text-4xl">Repeticiones de las clases</h1>

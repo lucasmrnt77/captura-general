@@ -210,7 +210,7 @@ export function ClasesApp({ agoraServidor }: { agoraServidor: number }) {
         </a>
         {jogo && (
           <p className="mt-3 text-[13px] text-white/60">
-            Tenés <b className="text-[#00D084]">{jogo.pontos}</b> de {jogo.total} chances
+            Tenés <b className="text-[#00D084]">{jogo.pontos}</b> {jogo.pontos > jogo.total ? "chances" : `de ${jogo.total} chances`}
           </p>
         )}
         {/* Grupo de respaldo: para quem teve o grupo de WhatsApp suspenso */}
@@ -225,6 +225,24 @@ export function ClasesApp({ agoraServidor }: { agoraServidor: number }) {
           Entrar al grupo de respaldo
         </a>
       </section>
+
+      {/* Barra fixa no rodapé: grupo de respaldo sempre à mão (quem teve o grupo de WhatsApp suspenso) */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#FFC83D]/30 bg-[#121312]/95 backdrop-blur-md" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
+        <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-2.5 sm:px-8">
+          <div className="min-w-0 flex-1">
+            <p className="text-[13px] font-bold leading-4 text-[#FFC83D]">⚠️ ¿Problemas con tu grupo?</p>
+            <p className="mt-0.5 text-[12px] leading-4 text-white/65">Entrá al nuevo grupo oficial de WhatsApp.</p>
+          </div>
+          <a
+            href={AJUDA.grupoRespaldo}
+            target="_blank"
+            rel="noreferrer"
+            className="shrink-0 rounded-full bg-[#FFC83D] px-4 py-2.5 text-[13px] font-extrabold uppercase tracking-wide text-black shadow-[0_0_18px_rgba(255,200,61,0.3)] transition hover:brightness-110"
+          >
+            Entrar
+          </a>
+        </div>
+      </div>
 
       {/* Próxima clase / ao vivo: uma faixa compacta */}
       <section className="mx-auto mt-6 max-w-3xl px-6 sm:px-8">
