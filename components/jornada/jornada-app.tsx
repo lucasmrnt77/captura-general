@@ -805,6 +805,25 @@ function Fase({
           </p>
         )}
 
+        {/* Clase 1 completa (3/3): aviso de que o Martín vai entrar em contato */}
+        {aula.aula === 1 && pts === 3 && (
+          <div className="border-t-4 border-black bg-[#0f2a20] px-4 py-4 text-center">
+            <p className="font-pixel text-[10px] leading-5 text-[#00D084]">¡FELICITACIONES!</p>
+            <p className="mt-2 text-[15px] leading-6 text-white">
+              Ganaste <b>todos los puntos</b> de la Clase 1. Mañana te vamos a contactar desde este número de WhatsApp:
+            </p>
+            <img
+              src="/images/jornada/contato-martin.webp"
+              alt="Martin · @LaSemanadelInversionista"
+              width={800}
+              height={169}
+              loading="lazy"
+              className="mx-auto mt-3 w-full max-w-[19rem] rounded-xl bg-white p-1"
+            />
+            <p className="mt-2 text-xs text-zinc-400">Guardalo para no perderte el mensaje.</p>
+          </div>
+        )}
+
         {faltaUma && (
           <button onClick={() => !expandida && alternar()} className="jr-pulsar-fundo flex w-full items-center justify-center gap-2 border-t-4 border-black px-4 py-3 text-center">
             <span className="font-pixel jr-piscar text-[10px] text-[#FFC83D]">▼</span>
