@@ -7,7 +7,7 @@
  * inicio: horário de início em UTC. 20:00 de Montevideo = 23:00 UTC. null → "Fecha por confirmar".
  * img: arte da aula (public/images/clases, 484x740, já sem a borda verde da arte original). Sem img → cartão só com o número.
  * material: link para baixar o material da aula (Drive, PDF…). Aparece embaixo de "Ver repetición" quando a aula termina.
- *   Vazio ("") → o botão mostra "Material disponible pronto".
+ *   Vazio ("") → o botão mostra "🔒 Material próximamente" (bloqueado).
  * O estado de cada aula (próxima / en vivo / repetición) muda sozinho pelo horário.
  */
 export type Clase = { n: number; titulo: string; tema: string; inicio: string | null; youtube: string; img?: string; material: string; final?: boolean }

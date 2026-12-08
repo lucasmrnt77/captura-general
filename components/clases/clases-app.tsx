@@ -169,7 +169,7 @@ function Material({ c }: { c: Clase }) {
   if (!c.material)
     return (
       <span className="block w-full rounded-full bg-white/[0.06] p-1.5">
-        <span className={`${pilula} cursor-default bg-[#2b2d2b] text-white/55`}>Material disponible pronto</span>
+        <span className={`${pilula} cursor-default bg-[#2b2d2b] text-white/55`}>🔒 Material próximamente</span>
       </span>
     )
   return (
