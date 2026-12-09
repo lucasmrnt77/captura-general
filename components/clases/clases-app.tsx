@@ -172,6 +172,17 @@ function Material({ c }: { c: Clase }) {
         <span className={`${pilula} cursor-default bg-[#2b2d2b] text-white/55`}>🔒 Material próximamente</span>
       </span>
     )
+  if (c.presentacion)
+    return (
+      <span className="flex w-full gap-1.5 rounded-full bg-white/[0.06] p-1.5">
+        <a href={c.material} target="_blank" rel="noreferrer" className={`${pilula} flex-1 !gap-1.5 !px-2 !tracking-normal border border-[#00D084]/60 bg-black text-[#00D084] hover:bg-[#00D084]/10`}>
+          📥 Material
+        </a>
+        <a href={c.presentacion} target="_blank" rel="noreferrer" className={`${pilula} flex-1 !gap-1.5 !px-2 !tracking-normal border border-white/30 bg-black text-white hover:bg-white/10`}>
+          📊 Presentación
+        </a>
+      </span>
+    )
   return (
     <span className="block w-full rounded-full bg-white/[0.06] p-1.5">
       <a href={c.material} target="_blank" rel="noreferrer" className={`${pilula} border border-[#00D084]/60 bg-black text-[#00D084] hover:bg-[#00D084]/10`}>
