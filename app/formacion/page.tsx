@@ -210,10 +210,6 @@ export default function Formacion() {
                 <svg viewBox="0 0 24 24" aria-hidden="true" className="h-9 w-9 shrink-0 text-[#00D084]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z" /><path d="M8.5 12l2.5 2.5 4.5-5" /></svg>
                 <p className="text-[14px] leading-5 text-zinc-200"><b className="text-white">Garantía de 7 días.</b> Si la formación no es para vos, pedís el reembolso.</p>
               </div>
-              <p className="mx-auto mt-4 max-w-sm text-sm text-zinc-300">
-                Al comprar, aceptás nuestros{" "}
-                <a href={TERMOS} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-white">Términos y Condiciones y la Política de Reembolso</a>.
-              </p>
               <Image src={IMG.pagamentos} alt="Medios de pago: Mercado Pago, Visa, Mastercard, American Express, efectivo y transferencia" width={584} height={265} sizes="(min-width: 640px) 420px, 90vw" className="mx-auto mt-6 h-auto w-full max-w-[300px] sm:max-w-[380px]" />
             </div>
           </div>
