@@ -51,7 +51,7 @@ function Inscribirme() {
 
 function Titulo({ children, id }: { children: React.ReactNode; id?: string }) {
   return (
-    <h2 id={id} className="mx-auto max-w-3xl scroll-mt-6 px-6 text-center sm:px-8 text-[26px] font-extrabold uppercase leading-tight text-[#00ad5c] sm:text-4xl">
+    <h2 id={id} className="mx-auto max-w-3xl scroll-mt-28 px-6 text-center sm:px-8 text-[26px] font-extrabold uppercase leading-tight text-[#00ad5c] sm:text-4xl">
       {children}
     </h2>
   )
@@ -114,11 +114,23 @@ function Lista({ titulo, itens }: { titulo: string; itens: string[] }) {
 
 export default function Formacion() {
   return (
-    <main className={`${mont.variable} font-mont min-h-screen overflow-x-hidden bg-[#141414] text-white`}>
+    <main className={`${mont.variable} font-mont min-h-screen overflow-x-clip bg-[#141414] text-white`}>
       <style>{`.font-mont{font-family:var(--font-mont),Montserrat,sans-serif}
 @keyframes ftpulso{0%,100%{transform:scale(1);box-shadow:0 0 30px rgba(0,208,132,.35),0 0 0 0 rgba(0,208,132,.55)}50%{transform:scale(1.035);box-shadow:0 0 38px rgba(0,208,132,.5),0 0 0 12px rgba(0,208,132,0)}}
 .ft-pulsa{animation:ftpulso 1.8s ease-in-out infinite}.ft-pulsa:hover{animation-play-state:paused}
-@media (prefers-reduced-motion:reduce){.ft-pulsa{animation:none}}`}</style>
+@keyframes ftpisca{0%,100%{opacity:1}50%{opacity:.35}}.ft-pisca{animation:ftpisca 1.2s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.ft-pulsa,.ft-pisca{animation:none}}`}</style>
+
+      {/* Faixa fixa de urgência: acompanha a rolagem e leva aos preços */}
+      <a
+        href="#precios"
+        className="sticky top-0 z-50 flex items-center justify-center gap-2 bg-[#d92d20] px-4 py-2.5 text-center text-[13px] font-bold leading-snug text-white shadow-[0_2px_16px_rgba(0,0,0,0.45)] transition hover:brightness-110 sm:text-[15px]"
+      >
+        <span className="ft-pisca inline-block h-2 w-2 shrink-0 rounded-full bg-white" aria-hidden />
+        <span>
+          Las becas con la bonificación de <b className="font-extrabold">500 USD</b> se están acabando. <span className="whitespace-nowrap underline underline-offset-2">¡Reserva la tuya!</span>
+        </span>
+      </a>
 
       {/* Hero */}
       <section className="relative overflow-hidden pb-16 pt-8 sm:pt-14">
