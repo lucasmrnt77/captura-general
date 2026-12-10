@@ -61,8 +61,16 @@ function Cartoes({ itens }: { itens: Item[] }) {
   return (
     // Cartões mais estreitos e centralizados; o mockup fica num quadro com respiro (não encosta na borda do cartão).
     <div className="mx-auto mt-10 grid max-w-[22rem] gap-6 px-6 sm:max-w-5xl sm:grid-cols-2 sm:px-8 lg:grid-cols-3">
-      {itens.map((it) => (
-        <article key={it.titulo} className="flex flex-col items-center overflow-hidden rounded-2xl border border-white/10 bg-[#1c1c1c] text-center">
+      {itens.map((it, i) => (
+        // Intercala dois tons: um mais claro com toque verde (brilho no topo) e um grafite escuro.
+        <article
+          key={it.titulo}
+          className={`flex flex-col items-center overflow-hidden rounded-2xl border text-center ${
+            i % 2 === 0
+              ? "border-[#00D084]/25 bg-[#202623] bg-[radial-gradient(ellipse_at_top,rgba(0,208,132,0.14),transparent_65%)] shadow-[0_8px_30px_rgba(0,0,0,0.35)]"
+              : "border-white/[0.07] bg-[#121313]"
+          }`}
+        >
           {/* Mesmo quadro para todos (referência: card do Sistema Expert Trader): 66% da largura, ~56px em cima, ~60px até o título. */}
           <div className="w-full pb-3 pt-14">
             <div className="relative mx-auto aspect-square w-[66%] max-w-[220px]">
