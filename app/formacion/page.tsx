@@ -119,16 +119,19 @@ export default function Formacion() {
 @keyframes ftpulso{0%,100%{transform:scale(1);box-shadow:0 0 30px rgba(0,208,132,.35),0 0 0 0 rgba(0,208,132,.55)}50%{transform:scale(1.035);box-shadow:0 0 38px rgba(0,208,132,.5),0 0 0 12px rgba(0,208,132,0)}}
 .ft-pulsa{animation:ftpulso 1.8s ease-in-out infinite}.ft-pulsa:hover{animation-play-state:paused}
 @keyframes ftpisca{0%,100%{opacity:1}50%{opacity:.35}}.ft-pisca{animation:ftpisca 1.2s ease-in-out infinite}
-@media (prefers-reduced-motion:reduce){.ft-pulsa,.ft-pisca{animation:none}}`}</style>
+@keyframes ftbrilho{0%{transform:translateX(-120%) skewX(-20deg)}55%,100%{transform:translateX(320%) skewX(-20deg)}}
+.ft-faixa{position:sticky;overflow:hidden}.ft-faixa::after{content:"";position:absolute;inset:0 auto 0 0;width:35%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);animation:ftbrilho 2.6s ease-in-out infinite;pointer-events:none}
+@keyframes ftbate{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}.ft-bate{display:inline-block;animation:ftbate 1.3s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.ft-pulsa,.ft-pisca,.ft-bate,.ft-faixa::after{animation:none}}`}</style>
 
       {/* Faixa fixa de urgência: acompanha a rolagem e leva aos preços */}
       <a
         href="#precios"
-        className="sticky top-0 z-50 flex items-center justify-center gap-2 bg-[#d92d20] px-4 py-2.5 text-center text-[13px] font-bold leading-snug text-white shadow-[0_2px_16px_rgba(0,0,0,0.45)] transition hover:brightness-110 sm:text-[15px]"
+        className="ft-faixa sticky top-0 z-50 flex items-center justify-center gap-2 bg-[#d92d20] px-4 py-2.5 text-center text-[13px] font-bold leading-snug text-white shadow-[0_2px_16px_rgba(0,0,0,0.45)] transition hover:brightness-110 sm:text-[15px]"
       >
         <span className="ft-pisca inline-block h-2 w-2 shrink-0 rounded-full bg-white" aria-hidden />
         <span>
-          Las becas con la bonificación de <b className="font-extrabold">500 USD</b> se están acabando. <span className="whitespace-nowrap underline underline-offset-2">¡Reserva la tuya!</span>
+          Las becas con la bonificación de <b className="font-extrabold">500 USD</b> se están acabando. <span className="ft-bate ml-1 whitespace-nowrap underline underline-offset-2">¡Reserva la tuya!</span>
         </span>
       </a>
 
