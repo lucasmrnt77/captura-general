@@ -184,7 +184,7 @@ export default function Formacion() {
         <div className="mx-auto mt-10 max-w-[24rem] sm:max-w-3xl">
           <div className="mx-4 rounded-3xl border border-[#00D084]/40 bg-[#1c1c1c] px-5 py-9 text-center sm:mx-8 sm:px-10 shadow-[0_0_60px_rgba(0,208,132,0.12)] sm:p-10">
             <Image src={IMG.hero} alt="" width={584} height={333} sizes="(min-width: 640px) 584px, 90vw" className="mx-auto h-auto w-[88%] max-w-[520px]" />
-            <h3 className="mt-6 text-[20px] font-bold uppercase leading-tight text-[#20d681] sm:text-[22px]">Si ingresas, recibes hoy</h3>
+            <h3 className="mt-6 text-[20px] font-bold uppercase leading-tight text-[#20d681] sm:text-[22px]">Si ingresas, recibís hoy</h3>
             <p className="mt-1 text-[14px] text-zinc-400">{RECIBES.length} recursos para empezar y no dejar de avanzar</p>
             <div className="mt-6 grid gap-6 text-left sm:grid-cols-2 sm:gap-8">
               <Lista titulo="La formación" itens={RECIBES.slice(0, N_FORMACION)} />
