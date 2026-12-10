@@ -1,6 +1,6 @@
 export type StatusEtapa = "ganho" | "perdido" | "pendente"
 
-export type Etapa = { etapa: number; status: StatusEtapa; resposta: string | null }
+export type Etapa = { etapa: number; status: StatusEtapa; resposta: string | null; pontos?: number } // pontos: chances que a etapa vale (Clase 4: palabra 5, pergunta 1)
 
 export type Aula = {
   aula: number
@@ -38,6 +38,6 @@ export type Estado = {
     distribuicao?: Record<string, number> // {"<chances>": jogadores}
     eventos?: Evento[]
   } | null
-  acao?: { aula: number; etapa: number; ponto: boolean; novo: boolean }
+  acao?: { aula: number; etapa: number; ponto: boolean; novo: boolean; pontos?: number }
   restantes?: number // tentativas que sobram na palavra-chave (erro tente_de_novo)
 }

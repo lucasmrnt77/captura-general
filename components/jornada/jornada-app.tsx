@@ -57,7 +57,8 @@ const ROTULOS_ETAPA: { sprite: Sprite; nome: string }[] = [
 ]
 const tomDo = (s: StatusEtapa): Tom => (s === "ganho" ? "verde" : s === "perdido" ? "vermelho" : "cinza")
 const faseFeita = (a: Aula) => a.etapas.every((e) => e.status !== "pendente")
-const pontosDa = (a: Aula) => a.etapas.filter((e) => e.status === "ganho").length
+const pontosDa = (a: Aula) => a.etapas.reduce((s, e) => s + (e.status === "ganho" ? e.pontos ?? 1 : 0), 0)
+const maximoDa = (a: Aula) => a.etapas.reduce((s, e) => s + (e.pontos ?? 1), 0)
 const dois = (n: number) => String(Math.max(0, n)).padStart(2, "0")
 const relogio = (ms: number) => {
   const s = Math.floor(ms / 1000)
@@ -70,7 +71,7 @@ const MIN_SOCIAL = 30 // abaixo disso o contador não aparece (número baixo nã
 const PREMIO_PADRAO = "La cuenta con 25.000 USD"
 const LINK_JORNADA = "https://eventogeneral.metodoconsistente.com/jornada"
 
-type Celebracao = { tipo: "punto" } | { tipo: "fase"; aula: number; pontos: number } | { tipo: "final"; pontos: number; total: number }
+type Celebracao = { tipo: "punto"; n: number } | { tipo: "fase"; aula: number; pontos: number; max: number } | { tipo: "final"; pontos: number; total: number }
 
 /* ═════════════════════════════════════════ APP ═════════════════════════════════════════ */
 export function JornadaApp() {
@@ -124,12 +125,12 @@ export function JornadaApp() {
   const depoisDaEtapa = useCallback(
     (antes: Estado | null, depois: Estado) => {
       const fx: Celebracao[] = []
-      if (depois.acao?.ponto) fx.push({ tipo: "punto" })
+      if (depois.acao?.ponto) fx.push({ tipo: "punto", n: depois.acao.pontos ?? 1 })
       const aulaN = depois.acao?.aula
       const a0 = antes?.aulas?.find((a) => a.aula === aulaN)
       const a1 = depois.aulas?.find((a) => a.aula === aulaN)
       if (a0 && a1 && !faseFeita(a0) && faseFeita(a1)) {
-        fx.push(a1.aula === 4 ? { tipo: "final", pontos: depois.pontos ?? 0, total: depois.total ?? 12 } : { tipo: "fase", aula: a1.aula, pontos: pontosDa(a1) })
+        fx.push(a1.aula === 4 ? { tipo: "final", pontos: depois.pontos ?? 0, total: depois.total ?? 12 } : { tipo: "fase", aula: a1.aula, pontos: pontosDa(a1), max: maximoDa(a1) })
       }
       if (fx.length) setFila((f) => [...f, ...fx])
     },
@@ -180,7 +181,7 @@ export function JornadaApp() {
         <Celebrar
           c={fila[0]}
           fechar={() => {
-            if (fila[0]?.tipo === "punto") voarMoeda(mudoRef.current)
+            if (fila[0]?.tipo === "punto") voarMoeda(mudoRef.current, fila[0].n)
             setFila((f) => f.slice(1))
           }}
         />
@@ -406,7 +407,8 @@ function Painel({
   }, [social?.eventos, meus])
   const premio = estado.premio || PREMIO_PADRAO
   const aula4 = aulas.find((a) => a.aula === 4)
-  const tesouroAberto = aula4?.etapas[2]?.status === "ganho"
+  const sorteo4 = aula4?.etapas.find((e) => e.etapa === 3)
+  const tesouroAberto = sorteo4 ? sorteo4.status === "ganho" : !!aula4 && faseFeita(aula4) && pontosDa(aula4) > 0
   const jornadaFeita = aulas.length === 4 && aulas.every(faseFeita)
 
   return (
@@ -447,7 +449,7 @@ function Painel({
             </p>
           </div>
         </div>
-        <div className="mt-3 grid grid-cols-12 gap-[3px]" aria-label={`${pontos} de ${total} chances`}>
+        <div className="mt-3 grid gap-[3px]" style={{ gridTemplateColumns: `repeat(${Math.max(1, total)}, minmax(0, 1fr))` }} aria-label={`${pontos} de ${total} chances`}>
           {Array.from({ length: total }).map((_, i) => (
             <div key={i} data-seg={i} className={`h-3 border-2 border-black ${i < pontos ? "bg-[#00D084] shadow-[inset_0_-3px_0_#007A4D]" : "bg-[#2a2a2a]"}`} />
           ))}
@@ -489,7 +491,7 @@ function Painel({
             <div className="mt-3 max-w-xs border-2 border-black bg-[#1b1b1b] px-4 py-3 text-center">
               <p className="font-pixel text-[8px] text-[#FFC83D]">PREMIO</p>
               <p className="mt-1.5 text-sm text-zinc-200">{premio}</p>
-              <p className="mt-1 text-xs text-zinc-500">Cada paso completado suma una chance para el sorteo.</p>
+              <p className="mt-1 text-xs text-zinc-500">Cada paso completado suma chances para el sorteo.</p>
             </div>
           </div>
         </div>
@@ -611,7 +613,7 @@ function Posicao({ estado, irPara }: { estado: Estado; irPara: (n: number) => vo
 const NOME_ETAPA = ["la palabra clave", "el desafío", "el aviso"]
 function AvisoPerda({ aulas, offset, irPara }: { aulas: Aula[]; offset: number; irPara: (n: number) => void }) {
   const agora = useAgora(offset)
-  const prazos: { aula: number; etapa: number; ate: number }[] = []
+  const prazos: { aula: number; etapa: number; ate: number; pontos: number }[] = []
   for (const a of aulas) {
     if (a.estado !== "aberta") continue
     for (const e of a.etapas) {
@@ -621,7 +623,7 @@ function AvisoPerda({ aulas, offset, irPara }: { aulas: Aula[]; offset: number; 
       let ate = a.fecha_em ? new Date(a.fecha_em).getTime() : Infinity
       if (e.etapa === 2 && a.pergunta_fecha_em) ate = Math.min(ate, new Date(a.pergunta_fecha_em).getTime())
       if (e.etapa === 3 && a.aviso_fecha_em) ate = Math.min(ate, new Date(a.aviso_fecha_em).getTime())
-      if (ate > agora && ate !== Infinity) prazos.push({ aula: a.aula, etapa: e.etapa, ate })
+      if (ate > agora && ate !== Infinity) prazos.push({ aula: a.aula, etapa: e.etapa, ate, pontos: e.pontos ?? 1 })
     }
   }
   if (!prazos.length) return null
@@ -638,7 +640,7 @@ function AvisoPerda({ aulas, offset, irPara }: { aulas: Aula[]; offset: number; 
         <span className="text-[13px] leading-5 text-zinc-100 sm:text-sm">
           ⚠️ Se cierra {oque} de la clase&nbsp;{alvo.aula}
           <span className="block text-xs text-[#FF8A8A]">
-            Si no lo completás, perdés {juntos.length} chance{juntos.length > 1 ? "s" : ""}
+            Si no lo completás, perdés {juntos.reduce((s, x) => s + x.pontos, 0)} chance{juntos.reduce((s, x) => s + x.pontos, 0) > 1 ? "s" : ""}
           </span>
         </span>
         <span className="font-pixel shrink-0 text-xs text-[#FF5A5A] tabular-nums">{relogio(min - agora)}</span>
@@ -692,7 +694,7 @@ function Letreiro({ eventos, meuNome, offset }: { eventos?: Evento[]; meuNome: s
 }
 
 /* "+1" verde voando do centro até o placar do HUD (depois do "+1 CHANCE"). */
-function voarMoeda(mudo: boolean) {
+function voarMoeda(mudo: boolean, n = 1) {
   try {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
     const alvo = document.getElementById("jr-hud-pontos")
@@ -705,7 +707,7 @@ function voarMoeda(mudo: boolean) {
     const y1 = r.top - 6
     for (let i = 0; i < 3; i++) {
       const el = document.createElement("div")
-      el.textContent = "+1"
+      el.textContent = `+${n}`
       el.style.cssText = `position:fixed;left:0;top:0;width:${w}px;z-index:60;pointer-events:none;font-family:var(--font-pixel),monospace;font-size:20px;line-height:1;color:#00D084;text-shadow:3px 3px 0 #000`
       document.body.appendChild(el)
       const desvio = (i - 1) * 50
@@ -756,6 +758,7 @@ function Fase({
   const etapaFaltando = faltaUma ? pendentes[0].etapa : null
   const bloqueada = aula.estado === "bloqueada"
   const pts = pontosDa(aula)
+  const max = maximoDa(aula)
   const selo = bloqueada ? "BLOQUEADO" : feita ? "COMPLETADO" : aula.estado === "fechada" ? "FINALIZADO" : "POR COMPLETAR"
   const corSelo = bloqueada ? "bg-[#2a2a2a] text-zinc-400" : feita ? "bg-[#00D084] text-black" : aula.estado === "fechada" ? "bg-[#3a3a3a] text-zinc-300" : "bg-[#FFC83D] text-black jr-piscar-suave"
 
@@ -770,7 +773,7 @@ function Fase({
             <p className="font-pixel text-[10px] leading-5 text-white">CHANCES DE LA CLASE {aula.aula}</p>
             {!bloqueada && (
               <p className="mt-1 text-xs text-zinc-400">
-                Obtuviste el <b className={pts === 3 ? "text-[#00D084]" : "text-white"}>{Math.round((pts / 3) * 100)}%</b> de los puntos
+                Obtuviste el <b className={pts === max ? "text-[#00D084]" : "text-white"}>{Math.round((pts / Math.max(1, max)) * 100)}%</b> de los puntos
               </p>
             )}
             <span className={`font-pixel mt-2 inline-block px-2 py-1.5 text-[8px] ${corSelo}`}>{selo}</span>
@@ -779,29 +782,32 @@ function Fase({
 
         {/* troféus */}
         <div className="flex items-center justify-around border-t-4 border-black px-3 py-3">
-          {ROTULOS_ETAPA.map((r, i) => {
-            const st = aula.etapas[i]?.status ?? "pendente"
+          {aula.etapas.map((et) => {
+            const i = et.etapa - 1
+            const r = ROTULOS_ETAPA[i] ?? ROTULOS_ETAPA[0]
+            const st = et.status
             const sprite: Sprite = aula.aula === 4 && i === 2 ? "bau" : r.sprite
             return (
-              <div key={r.nome} className="flex flex-col items-center gap-1.5">
-                <div className={`border-2 p-1.5 ${etapaFaltando === i + 1 ? "jr-pulsar " : ""}${st === "ganho" ? "border-[#00D084] bg-[#0f2a20]" : st === "perdido" ? "border-[#FF5A5A] bg-[#2a1414]" : "border-[#333] bg-[#181818]"}`}>
+              <div key={et.etapa} className="flex flex-col items-center gap-1.5">
+                <div className={`border-2 p-1.5 ${etapaFaltando === et.etapa ? "jr-pulsar " : ""}${st === "ganho" ? "border-[#00D084] bg-[#0f2a20]" : st === "perdido" ? "border-[#FF5A5A] bg-[#2a1414]" : "border-[#333] bg-[#181818]"}`}>
                   <Pixel nome={sprite} tom={bloqueada ? "cinza" : tomDo(st)} tamanho={30} />
                 </div>
                 <span className={`font-pixel max-w-[64px] text-center text-[7px] leading-[10px] ${st === "ganho" ? "text-[#00D084]" : st === "perdido" ? "text-[#FF5A5A]" : "text-zinc-500"}`}>
                   {aula.aula === 4 && i === 2 ? "SORTEO" : r.nome}
+                  {(et.pontos ?? 1) > 1 && <><br />+{et.pontos} CHANCES</>}
                 </span>
               </div>
             )
           })}
           <div className="text-center">
-            <p className="font-pixel text-sm text-white tabular-nums">{pts}/3</p>
+            <p className="font-pixel text-sm text-white tabular-nums">{pts}/{max}</p>
             <p className="font-pixel mt-1 text-[7px] text-zinc-500">CHANCES</p>
           </div>
         </div>
 
-        {pts === 2 && (feita || aula.estado === "fechada") && (
+        {max - pts === 1 && (feita || aula.estado === "fechada") && (
           <p className="border-t-4 border-black bg-[#2a1d0a] px-4 py-2.5 text-center text-sm text-[#FFC83D]">
-            ¡Casi! Te faltó <b>1 chance</b> para el máximo de esta clase{aula.aula < 4 ? ` — en la clase ${aula.aula + 1} vas por las 3` : ""}.
+            ¡Casi! Te faltó <b>1 chance</b> para el máximo de esta clase{aula.aula < 4 ? ` — en la clase ${aula.aula + 1} vas por el máximo` : ""}.
           </p>
         )}
 
@@ -835,9 +841,9 @@ function Fase({
 
         {expandida && !bloqueada && (
           <div className="space-y-4 border-t-4 border-black bg-[#181818] px-3 py-4">
-            <div className={etapaFaltando === 1 ? "jr-destaque" : ""}><EtapaPalavra aula={aula} api={api} offset={offset} aoAtualizar={aoAtualizar} /></div>
-            <div className={etapaFaltando === 2 ? "jr-destaque" : ""}><EtapaPergunta aula={aula} api={api} offset={offset} aoAtualizar={aoAtualizar} /></div>
-            <div className={etapaFaltando === 3 ? "jr-destaque" : ""}><EtapaAviso aula={aula} api={api} offset={offset} aoAtualizar={aoAtualizar} /></div>
+            {aula.etapas.some((e) => e.etapa === 1) && <div className={etapaFaltando === 1 ? "jr-destaque" : ""}><EtapaPalavra aula={aula} api={api} offset={offset} aoAtualizar={aoAtualizar} /></div>}
+            {aula.etapas.some((e) => e.etapa === 2) && <div className={etapaFaltando === 2 ? "jr-destaque" : ""}><EtapaPergunta aula={aula} api={api} offset={offset} aoAtualizar={aoAtualizar} /></div>}
+            {aula.etapas.some((e) => e.etapa === 3) && <div className={etapaFaltando === 3 ? "jr-destaque" : ""}><EtapaAviso aula={aula} api={api} offset={offset} aoAtualizar={aoAtualizar} /></div>}
           </div>
         )}
       </div>
@@ -864,15 +870,20 @@ function Contagem({ aula, offset }: { aula: Aula; offset: number }) {
   const h = Math.floor((s % 86400) / 3600)
   const m = Math.floor((s % 3600) / 60)
   const seg = s % 60
+  const semRelogio = aula.aula === 4 // Clase 4: sem cronômetro nem lembrete de agenda (pedido de 10/12)
   return (
     <div className="border-t-4 border-black bg-[#141414] px-4 py-3 text-center">
-      <p className="mb-2.5 text-sm text-zinc-200">🔒 <b className="text-[#FFC83D]">3 chances</b> te esperan en la clase {aula.aula}</p>
-      <p className="font-pixel text-[8px] text-zinc-500">SE DESBLOQUEA EN</p>
-      <p className="font-pixel mt-2 text-base text-[#FFC83D] tabular-nums">
-        {d > 0 && <>{d}D </>}
-        {dois(h)}:{dois(m)}:{dois(seg)}
-      </p>
-      <Calendario aula={aula} />
+      <p className={`text-sm text-zinc-200 ${semRelogio ? "" : "mb-2.5"}`}>🔒 <b className="text-[#FFC83D]">{maximoDa(aula)} chances</b> te esperan en la clase {aula.aula}</p>
+      {!semRelogio && (
+        <>
+          <p className="font-pixel text-[8px] text-zinc-500">SE DESBLOQUEA EN</p>
+          <p className="font-pixel mt-2 text-base text-[#FFC83D] tabular-nums">
+            {d > 0 && <>{d}D </>}
+            {dois(h)}:{dois(m)}:{dois(seg)}
+          </p>
+          <Calendario aula={aula} />
+        </>
+      )}
     </div>
   )
 }
@@ -913,14 +924,15 @@ function Calendario({ aula }: { aula: Aula }) {
 }
 
 /* ───────────────────────── etapas ───────────────────────── */
-function CaixaEtapa({ n, titulo, status, children }: { n: number; titulo: string; status: StatusEtapa; children: React.ReactNode }) {
+function CaixaEtapa({ n, titulo, status, pontos = 1, children }: { n: number; titulo: string; status: StatusEtapa; pontos?: number; children: React.ReactNode }) {
   const borda = status === "ganho" ? "border-[#00D084]" : status === "perdido" ? "border-[#FF5A5A]/70" : "border-[#3a3a3a]"
   return (
     <div className={`border-2 ${borda} bg-[#101010] p-4`}>
       <div className="flex items-center gap-2">
         <span className="font-pixel flex h-6 w-6 items-center justify-center bg-[#3D8BFF] text-[9px] text-white">{n}</span>
         <p className="font-pixel text-[9px] leading-4 text-white">{titulo}</p>
-        {status === "ganho" && <span className="font-pixel ml-auto text-[8px] text-[#00D084]">+1</span>}
+        {status === "ganho" ? <span className="font-pixel ml-auto text-[8px] text-[#00D084]">+{pontos}</span>
+          : pontos > 1 && <span className="font-pixel ml-auto text-[8px] text-[#FFC83D]">VALE {pontos}</span>}
       </div>
       <div className="mt-3">{children}</div>
     </div>
@@ -976,7 +988,7 @@ function TerminaEm({ restante }: { restante: number }) {
 }
 
 function EtapaPalavra({ aula, api, offset, aoAtualizar }: { aula: Aula; api: Api; offset: number; aoAtualizar: (e: Estado) => void }) {
-  const st = aula.etapas[0].status
+  const st = (aula.etapas.find((e) => e.etapa === 1) ?? aula.etapas[0]).status
   const agora = useAgora(offset, 1000)
   const liberaPalavra = aula.palavra_libera_em ? new Date(aula.palavra_libera_em).getTime() : null
   const palavraBloqueada = liberaPalavra !== null && agora < liberaPalavra
@@ -1007,7 +1019,7 @@ function EtapaPalavra({ aula, api, offset, aoAtualizar }: { aula: Aula; api: Api
     }
   }
   return (
-    <CaixaEtapa n={1} titulo="PALABRA CLAVE" status={st}>
+    <CaixaEtapa n={1} titulo="PALABRA CLAVE" status={st} pontos={aula.etapas.find((e) => e.etapa === 1)?.pontos}>
       {st === "ganho" ? (
         <p className="text-sm text-[#FFC83D]">¡Llave conseguida! Palabra clave registrada.</p>
       ) : st === "perdido" ? (
@@ -1041,8 +1053,9 @@ function EtapaPalavra({ aula, api, offset, aoAtualizar }: { aula: Aula; api: Api
 }
 
 function EtapaPergunta({ aula, api, offset, aoAtualizar }: { aula: Aula; api: Api; offset: number; aoAtualizar: (e: Estado) => void }) {
-  const st = aula.etapas[1].status
-  const respondida = aula.etapas[1].resposta
+  const e2 = aula.etapas.find((e) => e.etapa === 2) ?? aula.etapas[1]
+  const st = e2.status
+  const respondida = e2.resposta
   const { enviando, enviar } = useEnvio(api, aula, 2, aoAtualizar)
   const [escolha, setEscolha] = useState<number | null>(null)
   const [erroEnvio, setErroEnvio] = useState("")
@@ -1051,7 +1064,7 @@ function EtapaPergunta({ aula, api, offset, aoAtualizar }: { aula: Aula; api: Ap
   const fechada = aula.estado === "fechada" || encerrou
   const letras = ["A", "B", "C", "D", "E"]
   return (
-    <CaixaEtapa n={2} titulo="DESAFIO DE LA CLASE" status={st}>
+    <CaixaEtapa n={2} titulo="DESAFIO DE LA CLASE" status={st} pontos={aula.etapas.find((e) => e.etapa === 2)?.pontos}>
       {!aula.pergunta ? (
         <p className="text-sm text-zinc-400">El desafío aparece cuando empieza la clase.</p>
       ) : (
@@ -1108,7 +1121,7 @@ function EtapaPergunta({ aula, api, offset, aoAtualizar }: { aula: Aula; api: Ap
 }
 
 function EtapaAviso({ aula, api, offset, aoAtualizar }: { aula: Aula; api: Api; offset: number; aoAtualizar: (e: Estado) => void }) {
-  const st = aula.etapas[2].status
+  const st = (aula.etapas.find((e) => e.etapa === 3) ?? aula.etapas[2]).status
   const { enviando, enviar } = useEnvio(api, aula, 3, aoAtualizar)
   const final = aula.aula === 4
   const rotulo = aula.rotulo_etapa3 ?? (final ? "ACTIVAR NOTIFICACION DE LA LIVE DEL SORTEO" : "ACTIVAR NOTIFICACION")
@@ -1181,8 +1194,8 @@ function Celebrar({ c, fechar }: { c: Celebracao; fechar: () => void }) {
       ))}
       {c.tipo === "punto" && (
         <div className="jr-pop flex flex-col items-center">
-          <p className="font-pixel text-7xl text-[#00D084] [text-shadow:6px_6px_0_#000]">+1</p>
-          <p className="font-pixel jr-subir mt-5 text-base text-white [text-shadow:3px_3px_0_#000]">CHANCE</p>
+          <p className="font-pixel text-7xl text-[#00D084] [text-shadow:6px_6px_0_#000]">+{c.n}</p>
+          <p className="font-pixel jr-subir mt-5 text-base text-white [text-shadow:3px_3px_0_#000]">{c.n > 1 ? "CHANCES" : "CHANCE"}</p>
         </div>
       )}
       {c.tipo === "fase" && (
@@ -1197,9 +1210,9 @@ function Celebrar({ c, fechar }: { c: Celebracao; fechar: () => void }) {
               <br />
               <span className="text-[#00D084]">CLASE {c.aula}!</span>
             </p>
-            <p className="mt-3 text-zinc-300">Sumaste {c.pontos} de 3 chances en esta clase.</p>
-            {c.pontos === 3 && <p className="mt-1 text-sm font-semibold text-[#00D084]">¡Máximo de la clase!</p>}
-            {c.pontos === 2 && <p className="mt-1 text-sm font-semibold text-[#FFC83D]">¡Casi perfecto! Te faltó 1 para el máximo.</p>}
+            <p className="mt-3 text-zinc-300">Sumaste {c.pontos} de {c.max} chances en esta clase.</p>
+            {c.pontos === c.max && <p className="mt-1 text-sm font-semibold text-[#00D084]">¡Máximo de la clase!</p>}
+            {c.max - c.pontos === 1 && <p className="mt-1 text-sm font-semibold text-[#FFC83D]">¡Casi perfecto! Te faltó 1 para el máximo.</p>}
             <p className="font-pixel mt-4 text-[8px] text-zinc-500">PROXIMA: CLASE {c.aula + 1}</p>
           </div>
           <div className="jr-xadrez h-6 border-t-4 border-black" />
