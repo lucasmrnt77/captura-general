@@ -978,7 +978,6 @@ function TerminaEm({ restante }: { restante: number }) {
 function EtapaPalavra({ aula, api, offset, aoAtualizar }: { aula: Aula; api: Api; offset: number; aoAtualizar: (e: Estado) => void }) {
   const st = aula.etapas[0].status
   const agora = useAgora(offset, 1000)
-  const fuso = useFuso()
   const liberaPalavra = aula.palavra_libera_em ? new Date(aula.palavra_libera_em).getTime() : null
   const palavraBloqueada = liberaPalavra !== null && agora < liberaPalavra
   const [palavra, setPalavra] = useState("")
@@ -1017,7 +1016,7 @@ function EtapaPalavra({ aula, api, offset, aoAtualizar }: { aula: Aula; api: Api
         <p className="text-sm text-zinc-400">Esta etapa ya cerró.</p>
       ) : palavraBloqueada ? (
         <p className="text-sm text-zinc-300">
-          🔒 La palabra clave se libera <b className="text-[#FFC83D]">{quandoAula(liberaPalavra!, agora, fuso)}</b>, en la <b className="text-white">live del sorteo</b>.
+          🔒 <b className="text-[#FFC83D]">Palabra clave bloqueada.</b>
         </p>
       ) : (
         <form onSubmit={canjear} className={tremer ? "jr-tremer" : ""}>
