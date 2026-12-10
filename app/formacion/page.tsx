@@ -3,13 +3,13 @@ import Image from "next/image"
 import localFont from "next/font/local"
 import { BotaoAcessar } from "@/components/formacion/checkout"
 import { VideoLeve } from "@/components/formacion/video"
-import { IMG, INCLUYE, NOTA_EL_PAIS, RECIBES, REGALOS, SOBRE_MARTIN, TERMOS, VIDEO_DEPOIMENTOS, type Item } from "@/components/formacion/conteudo"
+import { FAQ, IMG, INCLUYE, N_FORMACION, NOTA_EL_PAIS, RECIBES, REGALOS, SOBRE_MARTIN, TERMOS, VIDEO_DEPOIMENTOS, type Item } from "@/components/formacion/conteudo"
 
 /**
  * /formacion — página de vendas do Expert Trader (cópia de traderdelite.net, fundo grafite, Montserrat).
  * Negritos e cores dos destaques iguais à página oficial (02/12/2026):
  *   títulos de seção #00ad5c · títulos dos cards #20d681 · "con el trading" #39ffa2
- *   negritos da bio #00f7a5 · "Total $6.430" riscado em #ff0000 · "Valorado en…" riscado.
+ *   negritos da bio #00f7a5 · "Total $6.280" riscado em #ff0000 · "Valorado en…" riscado.
  * No mesmo domínio da jornada: quem jogou é reconhecido no "¡ACCEDER A LA FORMACIÓN!" e segue direto;
  * os demais preenchem nombre + WhatsApp antes de ir para a seleção de país (traderdelite.net/seleccionar-pais/).
  */
@@ -90,6 +90,11 @@ function Cartoes({ itens }: { itens: Item[] }) {
               <Rico texto={it.texto} />
             </p>
             {it.valor && <p className="mt-4 text-[15px] font-light text-white line-through">{it.valor}</p>}
+            {it.destaque && (
+              <p className="mt-4 rounded-full border border-[#00D084]/40 bg-[#00D084]/10 px-4 py-1.5 text-[13px] font-semibold uppercase tracking-wide text-[#00D084]">
+                {it.destaque}
+              </p>
+            )}
           </div>
         </article>
       ))}
@@ -182,18 +187,28 @@ export default function Formacion() {
             <h3 className="mt-6 text-[20px] font-bold uppercase leading-tight text-[#20d681] sm:text-[22px]">Si ingresas, recibes hoy</h3>
             <p className="mt-1 text-[14px] text-zinc-400">{RECIBES.length} recursos para empezar y no dejar de avanzar</p>
             <div className="mt-6 grid gap-6 text-left sm:grid-cols-2 sm:gap-8">
-              <Lista titulo="La formación" itens={RECIBES.slice(0, 9)} />
-              <Lista titulo="Bonos de regalo" itens={RECIBES.slice(9)} />
+              <Lista titulo="La formación" itens={RECIBES.slice(0, N_FORMACION)} />
+              <Lista titulo="Bonos de regalo" itens={RECIBES.slice(N_FORMACION)} />
             </div>
             <div className="mt-8 border-t border-white/10 pt-8">
               <p className="text-xl font-light uppercase text-white sm:text-2xl">
-                Total: <s className="text-[#ff0000]">$6.430 USD</s>
+                Total: <s className="text-[#ff0000]">$6.280 USD</s>
               </p>
               <p className="text-xl font-light uppercase text-white sm:text-2xl">Precio final: $1.497 USD</p>
               <p className="mt-5 text-xl font-bold uppercase text-[#00D084] sm:text-2xl">Primeros 60</p>
               <p className="mt-1 text-5xl font-bold text-white sm:text-6xl">$ 997 USD</p>
+              {/* Formas de pago antes del botón: cuotas y seña a la vista */}
+              <div className="mx-auto mt-6 grid max-w-sm gap-2.5 sm:max-w-md sm:grid-cols-2">
+                <p className="rounded-xl border border-[#00D084]/35 bg-[#00D084]/10 px-4 py-3 text-[15px] font-semibold text-white">💳 Pagá en hasta <span className="text-[#00D084]">12 cuotas</span></p>
+                <p className="rounded-xl border border-[#00D084]/35 bg-[#00D084]/10 px-4 py-3 text-[15px] font-semibold text-white">📌 Reservá tu lugar con <span className="text-[#00D084]">100 USD</span></p>
+              </div>
               <div className="mt-8 flex justify-center">
                 <BotaoAcessar className={cta}>¡ACCEDER A LA FORMACIÓN!</BotaoAcessar>
+              </div>
+              {/* Garantía, pegada al precio */}
+              <div className="mx-auto mt-6 flex max-w-sm items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-left">
+                <svg viewBox="0 0 24 24" aria-hidden="true" className="h-9 w-9 shrink-0 text-[#00D084]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z" /><path d="M8.5 12l2.5 2.5 4.5-5" /></svg>
+                <p className="text-[14px] leading-5 text-zinc-200"><b className="text-white">Garantía de 7 días.</b> Si la formación no es para vos, pedís el reembolso.</p>
               </div>
               <p className="mx-auto mt-4 max-w-sm text-sm text-zinc-300">
                 Al comprar, aceptás nuestros{" "}
@@ -236,6 +251,23 @@ export default function Formacion() {
           <Image src={IMG.nota} alt="Nota sobre Martín Morales en el diario El País (Uruguay)" width={800} height={956} sizes="(min-width: 640px) 448px, 90vw" className="mx-auto h-auto w-full rounded-2xl border border-white/10 transition group-hover:border-[#00D084]/60" />
           <p className="mt-4 text-center text-sm font-semibold tracking-wide text-white">TOCA PARA ACCEDER A LA NOTA</p>
         </a>
+        <Inscribirme />
+      </section>
+
+      {/* Preguntas frecuentes — preto, fecha a página */}
+      <section className="border-t border-white/5 bg-[#0b0b0b] py-16">
+        <Titulo>Preguntas frecuentes</Titulo>
+        <div className="mx-auto mt-10 max-w-[24rem] space-y-3 px-4 sm:max-w-2xl sm:px-8">
+          {FAQ.map((f) => (
+            <details key={f.p} className="group rounded-2xl border border-white/10 bg-[#161717] px-5 py-4 open:border-[#00D084]/40">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-left text-[16px] font-semibold text-white [&::-webkit-details-marker]:hidden">
+                {f.p}
+                <span aria-hidden="true" className="text-2xl font-light leading-none text-[#00D084] transition group-open:rotate-45">+</span>
+              </summary>
+              <p className="mt-3 text-left text-[15px] font-light leading-6 text-zinc-200"><Rico texto={f.r} cor="#00f7a5" /></p>
+            </details>
+          ))}
+        </div>
         <Inscribirme />
       </section>
 
