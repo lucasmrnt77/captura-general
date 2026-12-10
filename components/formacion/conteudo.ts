@@ -14,7 +14,7 @@ export const DESTINO_PAGAMENTO = "https://traderdelite.net/seleccionar-pais/"
 export const TERMOS = "https://traderdelite.net/terminos-condiciones-y-politica-de-reembolso/"
 export const NOTA_EL_PAIS =
   "https://www.elpais.com.uy/negocios/empresas/de-profesor-a-trader-la-historia-del-uruguayo-que-creo-una-academia-con-mas-de-1500-alumnos"
-export const VIDEO_DEPOIMENTOS = "TMWmWY4ZXSQ"
+export const VIDEO_DEPOIMENTOS = "hF4D8JCsDRU"
 
 export const IMG = {
   hero: "/images/formacion/todos-los-mockups.webp",
