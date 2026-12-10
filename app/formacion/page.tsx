@@ -151,22 +151,22 @@ export default function Formacion() {
         <Inscribirme />
       </section>
 
-      {/* Qué incluye */}
-      <section className="bg-[#181818] py-16">
+      {/* Qué incluye — verde bem escuro (quebra depois do hero) */}
+      <section className="border-t border-[#00D084]/10 bg-[linear-gradient(180deg,#0e1d17_0%,#121815_100%)] py-16">
         <Titulo>¿Qué incluye?</Titulo>
         <Cartoes itens={INCLUYE} />
         <Inscribirme />
       </section>
 
-      {/* Regalos */}
-      <section className="py-16">
+      {/* Regalos — quase preto, os cards se destacam */}
+      <section className="border-t border-white/5 bg-[#0b0b0b] py-16">
         <Titulo>Comprando hoy de regalo:</Titulo>
         <Cartoes itens={REGALOS} />
         <Inscribirme />
       </section>
 
-      {/* Inversión */}
-      <section className="bg-[#181818] py-16">
+      {/* Inversión — brilho verde no centro (o bloco mais importante) */}
+      <section className="border-t border-[#00D084]/10 bg-[#101412] bg-[radial-gradient(ellipse_at_center,rgba(0,208,132,0.16),transparent_70%)] py-16">
         <Titulo id="precios">Inversión de la formación</Titulo>
         <div className="mx-auto mt-10 max-w-[24rem] sm:max-w-3xl">
           <div className="mx-4 rounded-3xl border border-[#00D084]/40 bg-[#1c1c1c] px-5 py-9 text-center sm:mx-8 sm:px-10 shadow-[0_0_60px_rgba(0,208,132,0.12)] sm:p-10">
@@ -182,7 +182,7 @@ export default function Formacion() {
                 Total: <s className="text-[#ff0000]">$6.430 USD</s>
               </p>
               <p className="text-xl font-light uppercase text-white sm:text-2xl">Precio final: $1.497 USD</p>
-              <p className="mt-5 text-xl font-bold uppercase text-white sm:text-2xl">Primeros 120</p>
+              <p className="mt-5 text-xl font-bold uppercase text-[#00D084] sm:text-2xl">Primeros 60</p>
               <p className="mt-1 text-5xl font-bold text-white sm:text-6xl">$ 997 USD</p>
               <div className="mt-8 flex justify-center">
                 <BotaoAcessar className={cta}>¡ACCEDER A LA FORMACIÓN!</BotaoAcessar>
@@ -197,8 +197,8 @@ export default function Formacion() {
         </div>
       </section>
 
-      {/* Testimonios */}
-      <section className="py-16">
+      {/* Testimonios — grafite claro */}
+      <section className="border-t border-white/5 bg-[#1c1d1d] py-16">
         <Titulo>Personas reales que <b>ya lo lograron</b></Titulo>
         <div className="mx-auto mt-10 max-w-[22rem] px-6 sm:max-w-3xl sm:px-8">
           <VideoLeve id={VIDEO_DEPOIMENTOS} titulo="Personas reales que ya lo lograron" />
@@ -206,8 +206,8 @@ export default function Formacion() {
         <Inscribirme />
       </section>
 
-      {/* Quién es Martín */}
-      <section className="bg-[#181818] py-16">
+      {/* Quién es Martín — verde escuro com brilho no topo */}
+      <section className="border-t border-[#00D084]/10 bg-[#0d1813] bg-[radial-gradient(ellipse_at_top,rgba(0,208,132,0.12),transparent_60%)] py-16">
         <Titulo>¿Quién es Martín Morales y por qué te puede ayudar?</Titulo>
         <div className="mx-auto mt-10 grid max-w-[22rem] items-center gap-10 px-6 sm:max-w-5xl sm:px-8 md:grid-cols-2">
           <Image src={IMG.martin} alt="Martín Morales" width={800} height={753} sizes="(min-width: 768px) 480px, 90vw" className="mx-auto h-auto w-full max-w-md rounded-2xl" />
@@ -221,8 +221,8 @@ export default function Formacion() {
         </div>
       </section>
 
-      {/* Nota El País */}
-      <section className="py-16">
+      {/* Nota El País — volta ao grafite */}
+      <section className="border-t border-white/5 bg-[#141414] py-16">
         <Titulo>Nota en diario uruguayo - El País</Titulo>
         <a href={NOTA_EL_PAIS} target="_blank" rel="noreferrer" className="group mx-auto mt-10 block max-w-[22rem] px-6 sm:max-w-md sm:px-8">
           <Image src={IMG.nota} alt="Nota sobre Martín Morales en el diario El País (Uruguay)" width={800} height={956} sizes="(min-width: 640px) 448px, 90vw" className="mx-auto h-auto w-full rounded-2xl border border-white/10 transition group-hover:border-[#00D084]/60" />

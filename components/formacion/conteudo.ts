@@ -61,7 +61,7 @@ export const RECIBES = [
 export const SOBRE_MARTIN = [
   "**Martín Morales** es trader profesional y creador de **TraderDelite**, una academia creada para ayudar a **personas comunes a generar una segunda fuente de ingresos con el trading**, incluso si nunca invirtieron antes y sin necesidad de grandes conocimientos previos.",
   "Con más de **8 años de experiencia** en los mercados financieros, Martín se especializa en enseñar el trading de forma **simple, clara y aplicable a la vida real**, pensada para personas con trabajo, familia y poco tiempo.",
-  "A través de sus entrenamientos, **capacitó gratuitamente a más de 30.000 personas** que buscaban aprender a generar ingresos extra, y acompañó de forma paga a **más de 1.817 alumnos** que decidieron profundizar y aplicar este camino con mayor compromiso.",
+  "A través de sus entrenamientos, **capacitó gratuitamente a más de 30.000 personas** que buscaban aprender a generar ingresos extra, y acompañó de forma paga a **más de 2.000 alumnos** que decidieron profundizar y aplicar este camino con mayor compromiso.",
   "Su enfoque no se basa en promesas mágicas ni en hacerse rico de la noche a la mañana. Martín enseña un **paso a paso claro y estructurado** para que cualquier persona pueda entender **cómo funciona el trading y cómo empezar desde cero**, sin dejar su trabajo ni cambiar su rutina de un día para el otro.",
   "Con una comunidad activa y un enfoque **honesto, práctico y sin humo**, Martín ha ayudado a personas reales a generar **ingresos extra de entre 500 y 2.000 dólares mensuales**, como complemento a su sueldo o pensando en una jubilación más tranquila.",
 ]
