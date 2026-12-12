@@ -68,7 +68,7 @@ const relogio = (ms: number) => {
   return d > 0 ? `${d}D ${hms}` : h > 0 ? hms : `${dois(Math.floor(s / 60))}:${dois(s % 60)}`
 }
 const MIN_SOCIAL = 30 // abaixo disso o contador não aparece (número baixo não convence)
-const PREMIO_PADRAO = "La cuenta con 25.000 USD"
+const PREMIO_PADRAO = "Sorteo cuenta fondeada 25.000 USD"
 const LINK_JORNADA = "https://eventogeneral.metodoconsistente.com/jornada"
 
 type Celebracao = { tipo: "punto"; n: number } | { tipo: "fase"; aula: number; pontos: number; max: number } | { tipo: "final"; pontos: number; total: number }
@@ -486,12 +486,12 @@ function Painel({
             </div>
             <p className={`font-pixel mt-3 text-xs ${tesouroAberto ? "text-[#FFC83D]" : "text-zinc-500"}`}>{tesouroAberto ? "¡PREMIO DESBLOQUEADO!" : "EL PREMIO"}</p>
             <p className="mt-1 text-center text-sm text-zinc-400">
-              {jornadaFeita ? (pontos > total ? `Terminaste con ${pontos} chances acumuladas.` : `Terminaste con ${pontos} de ${total} chances acumuladas.`) : "Te espera al final de la clase 4."}
+              {jornadaFeita ? `Ganaste ${pontos} ${pontos === 1 ? "chance" : "chances"} en el sorteo.` : "Te espera al final de la clase 4."}
             </p>
             <div className="mt-3 max-w-xs border-2 border-black bg-[#1b1b1b] px-4 py-3 text-center">
               <p className="font-pixel text-[8px] text-[#FFC83D]">PREMIO</p>
               <p className="mt-1.5 text-sm text-zinc-200">{premio}</p>
-              <p className="mt-1 text-xs text-zinc-500">Cada paso completado suma chances para el sorteo.</p>
+              <p className="mt-1 text-xs text-zinc-500">Mañana 20:00 hs, enviaremos el link por los grupos de WhatsApp.</p>
             </div>
           </div>
         </div>
