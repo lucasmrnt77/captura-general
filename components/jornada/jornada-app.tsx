@@ -1086,7 +1086,7 @@ function EtapaPalavraExtra({ aula, api, aoAtualizar }: { aula: Aula; api: Api; a
         <p className="text-sm text-zinc-400">Esta etapa ya cerró.</p>
       ) : (
         <form onSubmit={canjear} className={tremer ? "jr-tremer" : ""}>
-          <p className="text-sm text-zinc-300">Escribí la palabra clave extra que Martín liberó en la live y sumá una chance más.</p>
+          <p className="text-sm text-zinc-300">Escribí la palabra clave extra que Martín liberó en el vivo del viernes y sumá una chance más.</p>
           <div className="mt-3 flex gap-2">
             <input
               value={palavra}
