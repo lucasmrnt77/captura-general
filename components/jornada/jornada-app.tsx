@@ -619,7 +619,7 @@ function AvisoPerda({ aulas, offset, irPara }: { aulas: Aula[]; offset: number; 
     for (const e of a.etapas) {
       if (e.status !== "pendente") continue
       if (e.etapa === 2 && !a.pergunta) continue
-      if (e.etapa === 3 && !a.link_etapa3) continue
+      if (e.etapa === 3 && !a.link_etapa3 && !a.etapa3_palavra) continue
       let ate = a.fecha_em ? new Date(a.fecha_em).getTime() : Infinity
       if (e.etapa === 2 && a.pergunta_fecha_em) ate = Math.min(ate, new Date(a.pergunta_fecha_em).getTime())
       if (e.etapa === 3 && a.aviso_fecha_em) ate = Math.min(ate, new Date(a.aviso_fecha_em).getTime())
@@ -786,14 +786,14 @@ function Fase({
             const i = et.etapa - 1
             const r = ROTULOS_ETAPA[i] ?? ROTULOS_ETAPA[0]
             const st = et.status
-            const sprite: Sprite = aula.aula === 4 && i === 2 ? "bau" : r.sprite
+            const sprite: Sprite = aula.etapa3_palavra && i === 2 ? "chave" : aula.aula === 4 && i === 2 ? "bau" : r.sprite
             return (
               <div key={et.etapa} className="flex flex-col items-center gap-1.5">
                 <div className={`border-2 p-1.5 ${etapaFaltando === et.etapa ? "jr-pulsar " : ""}${st === "ganho" ? "border-[#00D084] bg-[#0f2a20]" : st === "perdido" ? "border-[#FF5A5A] bg-[#2a1414]" : "border-[#333] bg-[#181818]"}`}>
                   <Pixel nome={sprite} tom={bloqueada ? "cinza" : tomDo(st)} tamanho={30} />
                 </div>
                 <span className={`font-pixel max-w-[64px] text-center text-[7px] leading-[10px] ${st === "ganho" ? "text-[#00D084]" : st === "perdido" ? "text-[#FF5A5A]" : "text-zinc-500"}`}>
-                  {aula.aula === 4 && i === 2 ? "SORTEO" : r.nome}
+                  {aula.etapa3_palavra && i === 2 ? "EXTRA" : aula.aula === 4 && i === 2 ? "SORTEO" : r.nome}
                   {(et.pontos ?? 1) > 1 && <><br />+{et.pontos} CHANCES</>}
                 </span>
               </div>
@@ -843,7 +843,13 @@ function Fase({
           <div className="space-y-4 border-t-4 border-black bg-[#181818] px-3 py-4">
             {aula.etapas.some((e) => e.etapa === 1) && <div className={etapaFaltando === 1 ? "jr-destaque" : ""}><EtapaPalavra aula={aula} api={api} offset={offset} aoAtualizar={aoAtualizar} /></div>}
             {aula.etapas.some((e) => e.etapa === 2) && <div className={etapaFaltando === 2 ? "jr-destaque" : ""}><EtapaPergunta aula={aula} api={api} offset={offset} aoAtualizar={aoAtualizar} /></div>}
-            {aula.etapas.some((e) => e.etapa === 3) && <div className={etapaFaltando === 3 ? "jr-destaque" : ""}><EtapaAviso aula={aula} api={api} offset={offset} aoAtualizar={aoAtualizar} /></div>}
+            {aula.etapas.some((e) => e.etapa === 3) && (
+              <div className={etapaFaltando === 3 ? "jr-destaque" : ""}>
+                {aula.etapa3_palavra
+                  ? <EtapaPalavraExtra aula={aula} api={api} aoAtualizar={aoAtualizar} />
+                  : <EtapaAviso aula={aula} api={api} offset={offset} aoAtualizar={aoAtualizar} />}
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -1039,6 +1045,54 @@ function EtapaPalavra({ aula, api, offset, aoAtualizar }: { aula: Aula; api: Api
               onChange={(e) => setPalavra(e.target.value)}
               placeholder="Palabra clave"
               aria-label="Palabra clave"
+              className="h-12 min-w-0 flex-1 border-2 border-[#3a3a3a] bg-black px-3 text-base uppercase tracking-normal text-white outline-none placeholder:normal-case placeholder:tracking-normal focus:border-[#00D084] sm:tracking-wider"
+            />
+            <button disabled={enviando} className="font-pixel shrink-0 border-4 border-black bg-[#00D084] px-3 text-[9px] text-black shadow-[3px_3px_0_#000] active:translate-y-0.5 disabled:opacity-60">
+              {enviando ? "…" : "CANJEAR"}
+            </button>
+          </div>
+          {aviso && <p className="mt-2 text-sm text-[#FFC83D]">{aviso}</p>}
+        </form>
+      )}
+    </CaixaEtapa>
+  )
+}
+
+/* Palavra-chave extra (etapa 3): a que o Martín liberou ao vivo. Sem limite de tentativas. */
+function EtapaPalavraExtra({ aula, api, aoAtualizar }: { aula: Aula; api: Api; aoAtualizar: (e: Estado) => void }) {
+  const e3 = aula.etapas.find((e) => e.etapa === 3)
+  const st = e3?.status ?? "pendente"
+  const [palavra, setPalavra] = useState("")
+  const [aviso, setAviso] = useState("")
+  const [tremer, setTremer] = useState(false)
+  const { enviando, enviar } = useEnvio(api, aula, 3, aoAtualizar)
+  const fechada = aula.estado === "fechada"
+  const canjear = async (ev: React.FormEvent) => {
+    ev.preventDefault()
+    if (!palavra.trim()) return
+    setAviso("")
+    const r = await enviar(palavra)
+    if (!r.ok) {
+      setTremer(true)
+      setTimeout(() => setTremer(false), 500)
+      setAviso(r.erro === "tente_de_novo" ? "Mmm… esa no es. Revisá la palabra y probá de nuevo 👀" : "No pudimos registrar ahora. Probá de nuevo.")
+    }
+  }
+  return (
+    <CaixaEtapa n={3} titulo="PALABRA CLAVE EXTRA" status={st} pontos={e3?.pontos}>
+      {st === "ganho" ? (
+        <p className="text-sm text-[#FFC83D]">¡Palabra extra registrada! Sumaste una chance más.</p>
+      ) : fechada || st === "perdido" ? (
+        <p className="text-sm text-zinc-400">Esta etapa ya cerró.</p>
+      ) : (
+        <form onSubmit={canjear} className={tremer ? "jr-tremer" : ""}>
+          <p className="text-sm text-zinc-300">Escribí la palabra clave extra que Martín liberó en la live y sumá una chance más.</p>
+          <div className="mt-3 flex gap-2">
+            <input
+              value={palavra}
+              onChange={(e) => setPalavra(e.target.value)}
+              placeholder="Palabra clave extra"
+              aria-label="Palabra clave extra"
               className="h-12 min-w-0 flex-1 border-2 border-[#3a3a3a] bg-black px-3 text-base uppercase tracking-normal text-white outline-none placeholder:normal-case placeholder:tracking-normal focus:border-[#00D084] sm:tracking-wider"
             />
             <button disabled={enviando} className="font-pixel shrink-0 border-4 border-black bg-[#00D084] px-3 text-[9px] text-black shadow-[3px_3px_0_#000] active:translate-y-0.5 disabled:opacity-60">

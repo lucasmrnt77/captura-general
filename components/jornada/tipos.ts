@@ -15,6 +15,7 @@ export type Aula = {
   opcoes: string[]
   link_etapa3: string | null
   rotulo_etapa3: string | null
+  etapa3_palavra?: boolean // etapa 3 é uma palavra-chave extra (ex.: "Profit" na Clase 4) em vez do aviso
   etapas: Etapa[]
 }
 
